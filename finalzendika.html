@@ -1,0 +1,4446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zendika</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --pink:#ffb6d9;
+    --pink-deep:#ff7ec7;
+    --grape:#7b5ea7;
+    --grape-deep:#5a4283;
+    --mint:#5eead4;
+    --plum:#241536;
+    --cream:#fff6fb;
+    --ink:#2a1a3d;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:'VT323',monospace;color:var(--ink);}
+  body{
+    background:
+      repeating-linear-gradient(45deg, rgba(94,234,212,0.10) 0 2px, transparent 2px 26px),
+      radial-gradient(circle at 20% 15%, #d9b7ff 0%, transparent 45%),
+      radial-gradient(circle at 85% 80%, #ffd1ea 0%, transparent 50%),
+      linear-gradient(160deg, var(--grape) 0%, var(--pink) 100%);
+    height:100vh;
+    position:relative;
+    user-select:none;
+  }
+
+  /* ---------- BOOT SCREEN ---------- */
+  #boot{
+    position:fixed; inset:0; background:var(--plum); color:var(--mint);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'Press Start 2P', monospace; z-index:9999; letter-spacing:1px;
+    transition:opacity .6s ease;
+  }
+  #boot .logo{font-size:20px; margin-bottom:28px; color:var(--pink); text-shadow:3px 3px 0 var(--grape-deep);}
+  #boot .barwrap{width:260px; height:18px; border:3px solid var(--mint); padding:2px;}
+  #boot .bar{height:100%; width:0%; background:var(--pink); animation:load 1.6s ease forwards;}
+  #boot .msg{margin-top:16px; font-size:10px; color:#cdeee7;}
+  @keyframes load{to{width:100%;}}
+
+  /* ---------- DESKTOP ICONS ---------- */
+  #desktop{position:absolute; inset:0; padding:18px;}
+  .icon{
+    width:84px; display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding:8px 4px; border:2px dashed transparent; cursor:pointer; margin-bottom:6px;
+  }
+  .icon:hover{border-color:rgba(255,255,255,0.7); background:rgba(255,255,255,0.12);}
+  .icon .emoji{font-size:34px; filter:drop-shadow(2px 2px 0 rgba(36,21,54,0.4));}
+  .icon span{font-size:15px; color:var(--cream); text-align:center; text-shadow:1px 1px 0 var(--plum); line-height:1.1;}
+
+  /* ---------- VISITORS ---------- */
+  .vsStats{display:flex; gap:8px; margin-bottom:10px;}
+  .vsStat{
+    flex:1; background:var(--plum); color:var(--mint); border:3px solid var(--grape-deep);
+    padding:8px; text-align:center;
+  }
+  .vsStat b{display:block; font-family:'Press Start 2P',monospace; font-size:14px; color:var(--pink); margin-bottom:4px;}
+  .vsList{list-style:none; margin:0; padding:0; border:2px solid var(--plum); background:#fff;}
+  .vsList li{display:flex; gap:8px; align-items:center; padding:6px 8px; border-bottom:1px dashed #d9c7e8; font-size:16px;}
+  .vsList li:last-child{border-bottom:none;}
+  .vsList li.you{background:#ffe3f2;}
+  .vsList .vsIco{font-size:20px; flex-shrink:0;}
+  .vsList .vsMain{flex:1; min-width:0; line-height:1.1;}
+  .vsList .vsSub{color:var(--grape); font-size:14px;}
+  .vsList .vsTime{color:var(--grape-deep); font-size:14px; white-space:nowrap;}
+  .vsYou{
+    font-family:'Press Start 2P',monospace; font-size:8px; background:var(--pink-deep); color:#fff;
+    padding:2px 4px; margin-left:4px; vertical-align:middle;
+  }
+  .vsMsg{text-align:center; padding:14px; color:var(--grape);}
+
+  .vsMe{background:var(--plum); color:var(--cream); border:3px solid var(--grape-deep); padding:6px 8px; margin-bottom:10px; font-size:16px; text-align:center;}
+
+  /* ---------- WINDOWS ---------- */
+  .window{
+    position:absolute; min-width:300px; max-width:94vw; max-height:82vh; background:var(--cream);
+    border:4px solid var(--plum); box-shadow:7px 7px 0 rgba(36,21,54,0.45);
+    display:none; flex-direction:column; overflow:hidden;
+  }
+  .window.open{display:flex;}
+  .titlebar{
+    background:linear-gradient(90deg, var(--pink-deep), var(--mint));
+    color:var(--plum); font-family:'Press Start 2P',monospace; font-size:11px;
+    padding:8px 8px; display:flex; align-items:center; justify-content:space-between;
+    cursor:move; letter-spacing:0.5px; border-bottom:3px solid var(--plum);
+    flex-shrink:0;
+  }
+  .titlebar .ttl{display:flex; align-items:center; gap:6px;}
+  .winbtns{display:flex; gap:5px;}
+  .winbtns button{
+    width:20px; height:20px; border:2px solid var(--plum); background:var(--cream);
+    font-family:monospace; font-size:12px; line-height:1; cursor:pointer; padding:0;
+  }
+  .winbtns button:hover{background:var(--pink);}
+  .winbody{
+    padding:14px; font-size:17px;
+    flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+  }
+
+  /* ---------- TASKBAR ---------- */
+  #taskbar{
+    position:absolute; left:0; right:0; bottom:0; height:44px; background:var(--plum);
+    display:flex; align-items:center; padding:0 8px; gap:8px; border-top:3px solid var(--mint);
+    z-index:500;
+  }
+  #startbtn{
+    font-family:'Press Start 2P',monospace; font-size:12px; background:var(--pink);
+    color:var(--plum); border:2px solid var(--mint); border-radius:6px; padding:8px 12px;
+    cursor:pointer;
+  }
+  #startbtn:hover{background:var(--mint);}
+  #tasks{display:flex; gap:6px; flex:1; overflow-x:auto;}
+  .taskitem{
+    background:var(--grape-deep); color:var(--cream); border:2px solid var(--mint);
+    border-radius:4px; padding:6px 10px; font-size:14px; cursor:pointer; white-space:nowrap;
+  }
+  .taskitem.active{background:var(--pink); color:var(--plum);}
+  #clock{color:var(--cream); font-size:15px; padding:0 8px; font-family:'VT323';}
+
+  /* ---------- START MENU ---------- */
+  #startmenu{
+    position:absolute; left:8px; bottom:48px; width:210px; background:var(--cream);
+    border:3px solid var(--plum); box-shadow:5px 5px 0 rgba(36,21,54,0.45); display:none;
+    flex-direction:column; z-index:600; font-size:16px;
+  }
+  #startmenu.open{display:flex;}
+  #startmenu .head{
+    background:linear-gradient(90deg,var(--grape),var(--pink-deep)); color:var(--cream);
+    font-family:'Press Start 2P',monospace; font-size:11px; padding:10px; border-bottom:2px solid var(--plum);
+  }
+  #startmenu button{
+    background:none; border:none; text-align:left; padding:10px 12px; font-size:16px;
+    cursor:pointer; font-family:'VT323'; color:var(--ink);
+  }
+  #startmenu button:hover{background:var(--pink);}
+  #startmenu hr{border:none; border-top:1px solid #d9c7e8; margin:2px 0;}
+
+  /* ---------- PHOTOBOOTH ---------- */
+  /* ---------- LAYOUT GALLERY (choose your layout) ---------- */
+  .layoutGallery{
+    margin:6px 0 14px; padding:18px 10px 16px; border:2px solid var(--plum);
+    background:linear-gradient(180deg,#fff3f8 0%, #ffe3ef 55%, #ffeef6 100%);
+    box-shadow:4px 4px 0 rgba(36,21,54,.18);
+  }
+  .layoutGallery .lgTitle{
+    text-align:center; font-size:34px; line-height:1; color:var(--ink); margin-bottom:6px;
+  }
+  .layoutGallery .lgSub{
+    text-align:center; font-size:15px; font-style:italic; color:var(--grape-deep); margin-bottom:14px;
+  }
+  .layoutGallery .lgTitle.pop{animation:lgPop .35s ease;}
+  @keyframes lgPop{0%{transform:scale(.92); opacity:.4;} 100%{transform:scale(1); opacity:1;}}
+  .lgTabs{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:16px;}
+  .lgTabs button{
+    font-family:'VT323'; font-size:15px; padding:7px 16px; border:2px solid var(--pink-deep);
+    background:#fff; color:var(--pink-deep); border-radius:999px; cursor:pointer; line-height:1;
+  }
+  .lgTabs button:hover{background:#ffeaf5;}
+  .lgTabs button.sel{background:var(--pink-deep); color:#fff;}
+
+  .lgCarousel{display:flex; align-items:center; gap:8px;}
+  .lgArrow{
+    width:42px; height:42px; flex-shrink:0; border-radius:50%; cursor:pointer;
+    border:2px solid #bdb3c7; background:#fff; color:var(--grape-deep);
+    font-size:22px; line-height:1; display:flex; align-items:center; justify-content:center;
+    font-family:'VT323';
+  }
+  .lgArrow:hover{border-color:var(--pink-deep); color:var(--pink-deep);}
+  .lgTrack{
+    display:flex; gap:14px; overflow-x:auto; scroll-behavior:smooth;
+    padding:14px 4px 6px; flex:1; scrollbar-width:none;
+  }
+  .lgTrack::-webkit-scrollbar{display:none;}
+  .lgCard{
+    position:relative; flex:0 0 auto; width:132px; cursor:pointer; text-align:center;
+    background:transparent; border:none; font-family:'VT323'; padding:0;
+  }
+  .lgCard .lgThumb{
+    position:relative; width:132px; height:170px; overflow:hidden; background:#fff;
+    border:2px solid #e7d8e5; border-radius:12px; box-shadow:0 3px 8px rgba(36,21,54,.16);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .lgCard:hover .lgThumb{transform:translateY(-4px); box-shadow:0 6px 12px rgba(36,21,54,.2);}
+  .lgCard.sel .lgThumb{border-color:var(--pink-deep); box-shadow:0 0 0 3px rgba(255,126,199,.4), 0 4px 10px rgba(36,21,54,.22);}
+  .lgCard .lgBadge{
+    position:absolute; top:-9px; left:50%; transform:translateX(-50%); z-index:5; font-family:'Press Start 2P',monospace;
+    font-size:6px; letter-spacing:.5px; padding:5px 7px; border-radius:999px;
+    background:#fff6b0; color:var(--pink-deep); border:1px solid rgba(36,21,54,.15); white-space:nowrap;
+  }
+  .lgCard .lgBadge.green{background:#2f7d3a; color:#fff;}
+  .lgCard .lgName{margin-top:10px; font-size:17px; font-weight:bold; color:var(--ink); line-height:1.1;}
+  .lgCard .lgSize{margin-top:3px; font-size:14px; color:#8a7d96;}
+  .lgCard.sel .lgName{color:var(--pink-deep);}
+  .lgNote{
+    margin-top:12px; text-align:center; font-size:15px; color:var(--grape-deep);
+    padding:0 10px; line-height:1.25;
+  }
+  .lgNote b{color:var(--ink);}
+
+  .layoutPreviewBox{
+    position:relative; width:120px; height:150px; flex-shrink:0;
+    border-radius:8px; overflow:hidden; background:#f6eefc;
+  }
+  .lgCard .layoutPreviewBox{
+    width:120px; height:150px; border-radius:0;
+    transform:scale(1.1) translate(5px,4px); transform-origin:center; margin:0;
+  }
+  .prevRect{
+    position:absolute; border-radius:4px;
+    background:linear-gradient(135deg,#ffd9a6 0%,#ff9fc3 48%,#8fe0ff 100%);
+    border:1px solid rgba(255,255,255,.75);
+    box-shadow:inset 0 0 0 1px rgba(36,21,54,.18), 0 1px 2px rgba(36,21,54,.18);
+  }
+  .prevBar{position:absolute; border-radius:3px; background:var(--grape-deep);}
+  .prevCap{position:absolute; border-radius:2px; background:var(--mint); opacity:.9;}
+  .prevTape{position:absolute; border-radius:2px; background:var(--pink-deep); opacity:.88; box-shadow:0 1px 2px rgba(36,21,54,.25);}
+
+  /* ---------- DETAIL PANEL: preview besar + info template yg lagi dipilih ---------- */
+  .lgDetailCard{
+    margin-top:14px; display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap;
+    background:#fff; border:2px solid var(--plum); border-radius:12px; padding:14px;
+    box-shadow:3px 4px 0 rgba(36,21,54,.16);
+  }
+  .lgDetailPreview{
+    width:150px; height:187px; flex-shrink:0; border-radius:10px; overflow:hidden;
+    border:3px solid var(--plum); box-shadow:2px 3px 0 rgba(36,21,54,.22); margin:0 auto;
+  }
+  .lgDetailPreview .layoutPreviewBox{
+    transform:scale(1.25); transform-origin:top left; border-radius:0;
+  }
+  .lgDetailInfo{flex:1; min-width:180px;}
+  .lgDetailChips{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;}
+  .lgChip{
+    font-family:'VT323'; font-size:14px; padding:4px 11px; border-radius:999px;
+    background:#f6eefc; color:var(--grape-deep); border:1.5px solid #e0cdec; line-height:1.2;
+  }
+  .lgChip.accent{background:var(--pink-deep); color:#fff; border-color:var(--pink-deep);}
+  .lgDetailInfo .lgNote{margin-top:0; text-align:left; padding:0;}
+
+  .camFrame{
+    position:relative; width:min(92vw, 320px); aspect-ratio: var(--camera-aspect, 4 / 3); max-width:100%; overflow:hidden; border:6px solid var(--plum);
+    background:linear-gradient(180deg,#1b1140,#3a1f6b); flex-shrink:0;
+  }
+  .camFrame.dual{
+    width:min(96vw, 640px);
+  }
+  .camVideos{position:relative; width:100%; height:100%; display:flex; z-index:2;}
+  .camFrame video{
+    position:relative; z-index:2; width:100%; height:100%; object-fit:contain; background:#111;
+    display:block; transform:none; -webkit-transform:none;
+  }
+  .camFrame video.flipped{ transform:scaleX(-1); -webkit-transform:scaleX(-1); }
+  .camVideos video{flex:1 1 0; width:0; min-width:0;}
+  .camFrame.dual .camVideos{border-left:0;}
+  .camFrame.dual .camVideos video:first-child{box-shadow:inset -2px 0 var(--mint);}
+  .liveGrid{display:flex; gap:8px; flex-wrap:wrap;}
+  .liveItem{
+    position:relative; width:104px; height:78px; border:2px solid var(--plum);
+    overflow:hidden; background:#111;
+  }
+  .liveItem video, .liveItem img{width:100%; height:100%; object-fit:contain; display:block;}
+  .liveBadge{
+    position:absolute; top:3px; left:3px; background:rgba(36,21,54,0.75); color:#fff;
+    font-size:9px; padding:2px 5px; font-family:'VT323'; letter-spacing:0.5px;
+  }
+  .liveDlBtn{
+    position:absolute; bottom:2px; right:2px; border:none; background:rgba(255,255,255,0.85);
+    font-size:12px; padding:2px 5px; cursor:pointer; border-radius:3px;
+  }
+  .camSelectRow{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0 4px; font-size:15px;}
+  .camSelectRow select{font-family:'VT323'; font-size:15px; padding:4px 6px; border:2px solid var(--plum); background:var(--cream); max-width:220px;}
+  .camSelectRow button{font-family:'VT323'; font-size:14px; padding:5px 8px; border:2px solid var(--plum); background:var(--mint); cursor:pointer;}
+  .camSelectRow button.timerPreset.sel{background:var(--pink); font-weight:bold; box-shadow:0 0 0 2px var(--grape-deep) inset;}
+  .camSelectRow input.timerInput{font-family:'VT323'; font-size:16px; width:64px; padding:4px 6px; border:2px solid var(--plum); background:var(--cream);}
+  .countdownOverlay{
+    display:none; position:absolute; inset:0; z-index:4; align-items:center; justify-content:center;
+    font-family:'Press Start 2P',monospace; font-size:64px; color:#fff; text-shadow:4px 4px 0 var(--plum);
+    background:rgba(36,21,54,0.25); pointer-events:none;
+  }
+  .filterRow{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;}
+  .filterSwatch{
+    font-family:'VT323'; font-size:13px; padding:6px 10px; border:2px solid var(--plum);
+    background:var(--cream); cursor:pointer; border-radius:4px;
+  }
+  .filterSwatch.sel{background:var(--pink); font-weight:bold; box-shadow:0 0 0 2px var(--grape-deep) inset;}
+  #camHint{font-size:13px; color:var(--grape-deep); margin-bottom:10px; max-width:520px; line-height:1.3;}
+  .cam-area{display:flex; gap:14px; flex-wrap:wrap;}
+  #captureCanvas{width:260px; height:195px; background:#111; border:3px solid var(--plum); display:none;}
+  .thumbs{display:flex; gap:8px; flex-wrap:wrap; max-width:460px;}
+  .thumb{
+    width:70px; height:52px; border:2px dashed var(--grape); display:flex; align-items:center;
+    justify-content:center; font-size:12px; background:#eee2f4; cursor:pointer; overflow:hidden;
+  }
+  .thumb img{width:100%; height:100%; object-fit:contain;}
+  .pb-controls{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .pb-controls button{
+    font-family:'VT323'; font-size:16px; padding:7px 12px; border:2px solid var(--plum);
+    background:var(--mint); cursor:pointer;
+  }
+  .pb-controls button:disabled{opacity:.45; cursor:not-allowed;}
+  #pbStatus{margin-top:8px; font-size:14px; color:var(--grape-deep);}
+  #stripPreview{margin-top:12px; display:none; flex-direction:column; align-items:flex-start; gap:8px;}
+  #stripCanvas{border:3px solid var(--plum); max-width:100%; height:auto; display:block; touch-action:none;}
+  #stripCanvas.editing{cursor:crosshair;}
+  .editToolbar{align-items:center;}
+  .editToolbar input[type=color]{width:34px; height:28px; border:2px solid var(--plum); padding:0; background:var(--cream); cursor:pointer; vertical-align:middle;}
+  .editToolbar input[type=range]{vertical-align:middle;}
+  .editToolbar label{display:inline-flex; align-items:center; gap:4px; font-size:14px;}
+  .pb-controls button.sel{background:var(--pink);}
+  #fileFallback{margin-top:8px; font-size:14px;}
+  .emailBox{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .emailBox input{
+    font-family:'VT323'; font-size:16px; padding:6px 10px; border:2px solid var(--plum);
+    background:var(--cream); min-width:200px;
+  }
+  .emailBox button{
+    font-family:'VT323'; font-size:16px; padding:7px 12px; border:2px solid var(--plum);
+    background:var(--pink); cursor:pointer;
+  }
+  #emailNote{font-size:14px; color:var(--grape-deep); min-height:18px;}
+
+  .galleryWrap{margin-top:16px; border-top:2px dashed var(--grape); padding-top:10px;}
+  .marquee{
+    margin-top:8px; width:100%; height:96px; overflow:hidden; border:3px solid var(--plum);
+    background:repeating-linear-gradient(45deg, #f3e6f5 0 10px, #ece0f0 10px 20px); position:relative;
+  }
+  .marqueeTrack{display:flex; gap:12px; align-items:center; height:100%; position:absolute; left:0; top:0; padding:0 8px; will-change:transform;}
+  .marqueeTrack img{height:80px; width:auto; border:2px solid var(--plum); background:#fff; flex-shrink:0;}
+  .marqueeEmpty{font-size:15px; color:var(--grape-deep); padding:0 10px; white-space:nowrap;}
+  @keyframes marqueeScroll{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+  .marqueeTrack.scrolling{animation:marqueeScroll linear infinite;}
+
+  /* ---------- MUSIC PLAYER ---------- */
+  .track{
+    padding:8px; border:2px solid transparent; cursor:pointer; font-size:16px;
+    display:flex; justify-content:space-between;
+  }
+  .track:hover{background:#f3d9ef;}
+  .track.playing{border-color:var(--plum); background:var(--pink);}
+  .playerbar{display:flex; align-items:center; gap:10px; margin-top:12px;}
+  .playerbar button{
+    font-size:18px; border:2px solid var(--plum); background:var(--mint); cursor:pointer; padding:4px 10px;
+  }
+  #progWrap{flex:1; height:14px; border:2px solid var(--plum); background:#eee; cursor:pointer;}
+  #prog{height:100%; background:var(--pink-deep); width:0%;}
+  #timeLbl{font-size:13px; min-width:70px; text-align:right;}
+  #nowPlaying{margin-top:10px; font-size:15px; color:var(--grape-deep);}
+
+  /* ---------- SHUTDOWN OVERLAY ---------- */
+  #shutdown{
+    position:fixed; inset:0; background:var(--plum); color:var(--mint); z-index:9998;
+    display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    font-family:'Press Start 2P',monospace; padding:20px;
+  }
+  #shutdown.on{display:flex;}
+  #shutdown p{font-size:13px; line-height:1.8; max-width:420px;}
+  #shutdown button{
+    margin-top:20px; font-family:'VT323'; font-size:18px; padding:8px 16px; border:2px solid var(--mint);
+    background:var(--pink); color:var(--plum); cursor:pointer;
+  }
+
+  /* Phone windows fill the available screen; desktop windows keep their workspace layout. */
+  body{height:100dvh;}
+  .cam-area > *{min-width:0; max-width:100%;}
+  .lgTrack{min-width:0;}
+  .camFrame.dual.stacked .camVideos{flex-direction:column;}
+  .camFrame.dual.stacked .camVideos video{width:100%; height:0; min-height:0;}
+  @media (max-width: 700px){
+    .window{left:8px !important; top:8px !important; width:calc(100vw - 16px) !important;
+      min-width:0; max-width:none; height:calc(100dvh - 60px); max-height:calc(100dvh - 60px);}
+    .winbody{padding:10px; overflow-wrap:anywhere;}
+    .titlebar{cursor:default; font-size:9px;}
+    .titlebar .ttl{min-width:0;}
+    .winbtns{flex-shrink:0;}
+    .winbtns button{width:28px; height:28px;}
+    .cam-area{flex-direction:column;}
+    .camFrame, .camFrame.dual{width:100%;}
+    .layoutGallery{padding:12px 6px;}
+    .lgCarousel{gap:4px;}
+    .lgArrow{width:30px; height:36px;}
+    .lgDetailInfo{min-width:0; flex-basis:100%;}
+    .camSelectRow select, input, textarea{max-width:100%;}
+    #clock{padding:0; font-size:13px;}
+    #startbtn{font-size:9px; padding:8px;}
+  }
+
+</style>
+</head>
+<body>
+
+<div id="remoteSenderScreen" style="display:none; position:fixed; inset:0; z-index:99999; background:var(--plum); color:var(--cream); flex-direction:column; align-items:center; justify-content:center; font-family:'VT323',monospace; text-align:center; padding:20px;">
+  <div style="font-family:'Press Start 2P',monospace; font-size:15px; color:var(--pink); margin-bottom:16px;">📸 Kamera Jarak Jauh Zendika</div>
+  <video id="senderPreview" autoplay playsinline muted style="width:min(90vw, 420px); aspect-ratio:4/3; object-fit:contain; border:4px solid var(--mint); background:#111;"></video>
+  <div id="senderStatus" style="margin-top:14px; font-size:16px; max-width:300px;">tekan tombol di bawah buat mulai kirim kamera HP kamu ke pasanganmu 💕</div>
+  <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+    <button id="senderStartBtn" onclick="startRemoteSend()" style="font-family:'VT323'; font-size:16px; padding:10px 14px; border:2px solid var(--mint); background:var(--pink); cursor:pointer;">▶️ Mulai Kirim Kamera</button>
+    <button onclick="switchSenderCam()" style="font-family:'VT323'; font-size:16px; padding:10px 14px; border:2px solid var(--mint); background:var(--cream); cursor:pointer;">🔄 Depan/Belakang</button>
+  </div>
+  <div style="margin-top:14px; font-size:13px; opacity:.75; max-width:300px;">biarin tab ini tetep kebuka & layar HP nyala selama motoin ya, jangan di-minimize.</div>
+</div>
+
+<div id="slotEditorModal" style="display:none; position:fixed; inset:0; z-index:99998; background:rgba(36,21,54,0.92); flex-direction:column; align-items:center; justify-content:center; padding:14px; overflow:auto;">
+  <div style="font-family:'Press Start 2P',monospace; font-size:12px; color:var(--mint); margin-bottom:8px; text-align:center;">✏️ Tandain Kotak Foto Manual</div>
+  <div style="font-family:'VT323',monospace; font-size:15px; color:var(--cream); margin-bottom:10px; text-align:center; max-width:480px;">
+    Klik & tahan, lalu tarik buat gambar kotak di tempat foto bakal ditempel. Ulangi buat tiap slot, urut dari yang paling atas/kiri dulu. Foto bakal di-cover-fit persis di kotak yang kamu gambar.
+  </div>
+  <div id="slotEditorCanvasWrap" style="position:relative; max-width:92vw; max-height:64vh; overflow:auto; border:3px solid var(--mint); background:#000;">
+    <canvas id="slotEditorCanvas" style="display:block; touch-action:none; cursor:crosshair; max-width:100%;"></canvas>
+  </div>
+  <div style="margin-top:10px; font-family:'VT323',monospace; font-size:16px; color:var(--pink);" id="slotEditorCount">0 slot digambar</div>
+  <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+    <button onclick="undoLastSlot()" style="font-family:'VT323'; font-size:16px; padding:8px 12px; border:2px solid var(--mint); background:var(--cream); cursor:pointer;">↩️ Hapus Terakhir</button>
+    <button onclick="resetSlotEditor()" style="font-family:'VT323'; font-size:16px; padding:8px 12px; border:2px solid var(--mint); background:var(--cream); cursor:pointer;">🗑️ Reset Semua</button>
+    <button onclick="saveManualSlots()" style="font-family:'VT323'; font-size:16px; padding:8px 12px; border:2px solid var(--mint); background:var(--pink); color:var(--plum); cursor:pointer; font-weight:bold;">✅ Simpan & Selesai</button>
+    <button onclick="closeSlotEditor()" style="font-family:'VT323'; font-size:16px; padding:8px 12px; border:2px solid var(--mint); background:transparent; color:var(--cream); cursor:pointer;">✖ Batal</button>
+  </div>
+</div>
+
+<div id="boot">
+  <div class="logo">🍬 Zendika</div>
+  <div class="barwrap"><div class="bar"></div></div>
+  <div class="msg">memuat kepermenan...</div>
+</div>
+
+<div id="shutdown">
+  <p>Zendika udah dimatiin.<br>Aman kok buat nutup tab ini sekarang.</p>
+  <button onclick="document.getElementById('shutdown').classList.remove('on')">🍭 Nyalain lagi</button>
+</div>
+
+<div id="desktop">
+  <div class="icon" onclick="openWindow('win-photobooth')">
+    <div class="emoji">📷</div><span>Photobooth</span>
+  </div>
+  <div class="icon" onclick="openWindow('win-music')">
+    <div class="emoji">🎧</div><span>Music Player</span>
+  </div>
+  <div class="icon" onclick="openWindow('win-about')">
+    <div class="emoji">🖥️</div><span>My Computer</span>
+  </div>
+  <div class="icon" onclick="openWindow('win-visitors')">
+    <div class="emoji">👥</div><span>Pengunjung</span>
+  </div>
+  <div class="icon" onclick="openWindow('win-trash')">
+    <div class="emoji">🗑️</div><span>Recycle Bin</span>
+  </div>
+
+  <!-- PHOTOBOOTH WINDOW -->
+  <div class="window" id="win-photobooth" style="top:60px; left:60px; width:600px;">
+    <div class="titlebar">
+      <div class="ttl">📷 photobooth.exe</div>
+      <div class="winbtns">
+        <button onclick="minimizeWindow('win-photobooth')">_</button>
+        <button onclick="closeWindow('win-photobooth')">×</button>
+      </div>
+    </div>
+    <div class="winbody">
+      <div class="layoutGallery" id="layoutGallery">
+        <div class="lgTitle" id="lgTitle">choose your layout</div>
+        <div class="lgSub" id="lgSub">Pilih dari koleksi tata letak photobooth kami</div>
+
+        <div class="lgTabs" id="lgTabs">
+          <button class="sel" data-cat="all" onclick="filterLayouts(this,'all')">Semua</button>
+          <button data-cat="classic" onclick="filterLayouts(this,'classic')">Strip Klasik</button>
+          <button data-cat="studio" onclick="filterLayouts(this,'studio')">Studio</button>
+          <button data-cat="filter" onclick="filterLayouts(this,'filter')">Filter Booth</button>
+          <button data-cat="special" onclick="filterLayouts(this,'special')">Format Spesial</button>
+        </div>
+
+        <div class="lgCarousel">
+          <button class="lgArrow" onclick="scrollLayouts(-1)" title="Sebelumnya">‹</button>
+          <div class="lgTrack" id="lgTrack"></div>
+          <button class="lgArrow" onclick="scrollLayouts(1)" title="Berikutnya">›</button>
+        </div>
+
+        <div class="lgDetailCard" id="lgDetailCard">
+          <div class="lgDetailPreview" id="lgDetailPreview"></div>
+          <div class="lgDetailInfo">
+            <div class="lgDetailChips" id="lgDetailChips"></div>
+            <div class="lgNote" id="layoutPreviewText"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gridDesignRow" class="camSelectRow">
+        <label for="customDesignInput">🖼️ Upload template grid sendiri (otomatis nyesuain, foto langsung nyatu):</label>
+        <input type="file" id="customDesignInput" accept="image/*">
+        <button onclick="clearCustomDesign()">✖ Hapus</button>
+        <button id="manualSlotBtn" onclick="openSlotEditor()" style="display:none;">✏️ Tandain slot manual</button>
+        <span id="gridDesignStatus"></span>
+      </div>
+
+      <div id="newsTextRow" class="camSelectRow" style="display:none; flex-direction:column; align-items:flex-start; gap:6px;">
+        <label>📰 Ganti teks di Koran Edition (opsional):</label>
+        <input type="text" id="newsHeadlineInput" placeholder="Judul besar (misal: BREAKING NEWS!)" maxlength="28" style="width:100%; max-width:320px;">
+        <input type="text" id="newsTaglineInput" placeholder="Sub-judul kecil (misal: candid moments, captured live)" maxlength="60" style="width:100%; max-width:320px;">
+        <input type="text" id="newsMastheadInput" placeholder="Nama koran (misal: Zendika)" maxlength="20" style="width:100%; max-width:320px;">
+      </div>
+
+      <div id="squadTextRow" class="camSelectRow" style="display:none; flex-direction:column; align-items:flex-start; gap:6px;">
+        <label>🎉 Ganti teks di Squad Goals (opsional):</label>
+        <input type="text" id="squadTitleInput" placeholder="Judul besar (misal: SQUAD)" maxlength="12" style="width:100%; max-width:320px;">
+        <input type="text" id="squadSubtitleInput" placeholder="Sub-judul miring (misal: GOALS)" maxlength="12" style="width:100%; max-width:320px;">
+        <input type="text" id="squadCaptionInput" placeholder="Caption bawah (misal: AT BALIKPAPAN)" maxlength="30" style="width:100%; max-width:320px;">
+      </div>
+
+      <div id="pixelQuestTextRow" class="camSelectRow" style="display:none; flex-direction:column; align-items:flex-start; gap:6px;">
+        <label>🎮 Ganti teks di Pixel Quest (opsional):</label>
+        <input type="text" id="pixelQuestTitleInput" placeholder="Judul besar (misal: QUEST LOG)" maxlength="18" style="width:100%; max-width:320px;">
+        <input type="text" id="pixelQuestSubtitleInput" placeholder="Sub-judul (misal: LVL UP MOMENTS)" maxlength="24" style="width:100%; max-width:320px;">
+      </div>
+
+      <div id="scrapGrungeTextRow" class="camSelectRow" style="display:none; flex-direction:column; align-items:flex-start; gap:6px;">
+        <label>📓 Ganti teks di Scrapbook Grunge (opsional):</label>
+        <input type="text" id="scrapGrungeTitleInput" placeholder="Judul besar (misal: GOOD TIMES ONLY)" maxlength="24" style="width:100%; max-width:320px;">
+        <input type="text" id="scrapGrungeSubtitleInput" placeholder="Sub-judul (misal: * candid & unfiltered *)" maxlength="34" style="width:100%; max-width:320px;">
+      </div>
+
+      <div id="megaGridTextRow" class="camSelectRow" style="display:none; flex-direction:column; align-items:flex-start; gap:6px;">
+        <label>🎊 Ganti teks di Mega Grid (opsional):</label>
+        <input type="text" id="megaGridTitleInput" placeholder="Judul besar (misal: MEGA MOMENTS)" maxlength="22" style="width:100%; max-width:320px;">
+        <input type="text" id="megaGridSubtitleInput" placeholder="Sub-judul (misal: foto jadi satu kenangan)" maxlength="34" style="width:100%; max-width:320px;">
+      </div>
+
+      <div>
+        <label style="font-size:15px;">🎨 Efek Foto:</label>
+        <div class="filterRow" id="filterRow"></div>
+      </div>
+
+      <div class="camSelectRow">
+        <label for="camDeviceSelect">🎥 Sumber kamera:</label>
+        <select id="camDeviceSelect" onchange="openCamera()">
+          <option value="">(default kamera laptop/HP)</option>
+        </select>
+        <button id="btnRefreshCam" onclick="populateCamDevices(true)">🔄 Cek Kamera</button>
+      </div>
+      <div id="camHint">DSLR/kamera USB & HP nyambung kabel bakal otomatis muncul di daftar ini asal sudah dikenali sebagai webcam sama laptopmu (DSLR: pakai fitur "webcam mode" bawaan atau capture card; HP: pakai app kayak DroidCam/EpocCam/Iriun yang jalan lewat kabel USB). Cara ini butuh kabel/USB dan kedua kamera ada di laptop yang sama — kalau kamu LDR-an dan kameranya ada di HP pasangan yang jauh, pakai tombol "Kamera Jarak Jauh" di bawah ini aja, nggak perlu kabel sama sekali.</div>
+
+      <div class="camSelectRow" id="remoteCamRow">
+        <button id="btnRemoteCam" onclick="toggleRemoteCamPanel()">🔗 Sambungin Kamera HP Jarak Jauh (LDR)</button>
+      </div>
+      <div id="remoteCamPanel" style="display:none; font-size:14px; margin:4px 0 10px; padding:10px; border:2px dashed var(--grape); background:#f6eefc;">
+        <div id="remoteCamStatus">lagi nyiapin link...</div>
+        <div id="remoteCamLinkWrap" style="display:none; margin-top:6px;">
+          <input type="text" id="remoteCamLink" readonly style="width:100%; font-family:'VT323'; font-size:14px; padding:4px; border:2px solid var(--plum);">
+          <div class="pb-controls" style="margin-top:6px;">
+            <button onclick="copyRemoteCamLink()">📋 Salin Link</button>
+            <button onclick="stopRemoteCamHost()">✖ Matiin</button>
+          </div>
+          <img id="remoteCamQR" style="margin-top:8px; border:2px solid var(--plum); display:none;">
+          <div style="margin-top:6px; color:var(--grape-deep); font-size:13px;">kirim link ini ke pasangan kamu (WA/chat), suruh dia buka di HP-nya terus tekan "Mulai Kirim Kamera" di sana. Begitu dia izinin kamera, kamera kamu bakal otomatis kebuka juga terus layarnya jadi <b>splitscreen</b>: kiri kamera kamu, kanan kamera dia — tinggal jepret kayak biasa, hasilnya udah gabungan berdua. Butuh koneksi internet di kedua HP/laptop ya, bukan kabel.</div>
+        </div>
+      </div>
+
+      <div class="cam-area">
+        <div id="camFrame" class="camFrame">
+          <div class="camVideos">
+            <video id="video" autoplay playsinline muted></video>
+            <video id="videoRemote" autoplay playsinline muted style="display:none;"></video>
+          </div>
+          <div id="countdownOverlay" class="countdownOverlay"></div>
+        </div>
+        <div>
+          <div class="thumbs" id="thumbs">
+            <div class="thumb" data-i="0">?</div>
+            <div class="thumb" data-i="1">?</div>
+            <div class="thumb" data-i="2">?</div>
+            <div class="thumb" data-i="3">?</div>
+          </div>
+          <div id="fileFallback" style="display:none; font-size:13px; color:var(--grape-deep); margin-top:6px;">
+            kamera nggak bisa diakses di sini 😅 — pakai tombol "📥 Upload Foto" di atas buat isi slot foto dari galeri
+          </div>
+          <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+        </div>
+      </div>
+
+      <div class="camSelectRow" id="timerRow">
+        <label for="timerInput">⏱️ Timer jepret:</label>
+        <button class="timerPreset" data-sec="0" onclick="setTimerSeconds(0)">Langsung</button>
+        <button class="timerPreset" data-sec="3" onclick="setTimerSeconds(3)">3 dtk</button>
+        <button class="timerPreset" data-sec="5" onclick="setTimerSeconds(5)">5 dtk</button>
+        <button class="timerPreset" data-sec="10" onclick="setTimerSeconds(10)">10 dtk</button>
+        <input type="number" id="timerInput" class="timerInput" min="0" max="120" step="1" value="3" oninput="onTimerTyping(this)" onchange="setTimerSeconds(this.value)">
+        <span>detik (0–120)</span>
+      </div>
+
+      <div class="pb-controls">
+        <button id="btnCam" onclick="openCamera()">📷 Buka Kamera</button>
+        <button id="btnSwitch" onclick="switchCamera()" disabled>🔄 Ganti Depan/Belakang</button>
+        <button id="btnFlip" onclick="toggleFlipLocal()" disabled title="Pakai kalau kamera depan di HP/laptop kamu keluarnya kebalik (mirror)">↔️ Balik Kamera Depan: OFF</button>
+        <button id="btnFlipRemote" onclick="toggleFlipRemote()" style="display:none;">↔️ Balik Kamera HP: OFF</button>
+        <button id="btnShot" onclick="takeShot()" disabled>📸 Jepret!</button>
+        <button id="btnUpload" onclick="document.getElementById('fileInput').click()">📥 Upload Foto</button>
+        <button id="btnReorder" onclick="toggleReorderMode()">🔀 Atur Urutan Foto</button>
+        <button id="btnReset" onclick="resetBooth()">↺ Ulang</button>
+      </div>
+      <div id="pbStatus">buka kamera atau upload foto buat mulai…</div>
+
+      <div id="stripPreview">
+        <canvas id="stripCanvas" width="440" height="536"></canvas>
+        <div class="pb-controls">
+          <button onclick="downloadStrip()">💾 Simpan Foto</button>
+          <button onclick="printCanvasById('stripCanvas')">🖨️ Cetak Foto</button>
+          <button id="editToggleBtn" onclick="toggleEditMode()">✏️ Edit Foto</button>
+        </div>
+        <div id="editToolbar" class="pb-controls editToolbar" style="display:none;">
+          <label>🎨 <input type="color" id="editColor" value="#ff2ea6"></label>
+          <label>📏 <input type="range" id="editSize" min="2" max="30" value="6"></label>
+          <button id="editPenBtn" class="sel" onclick="setEditTool('pen')">✏️ Pen</button>
+          <button id="editEraserBtn" onclick="setEditTool('eraser')">🧽 Hapus</button>
+          <button id="editStickerBtn" onclick="setEditTool('sticker')">😍 Stiker</button>
+          <button onclick="undoEdit()">↩️ Undo</button>
+          <button onclick="clearEdits()">🗑️ Bersihin Semua Coretan</button>
+          <button onclick="finishEdit()">✅ Selesai Edit</button>
+        </div>
+        <div id="stickerRow" class="filterRow" style="display:none;"></div>
+        <div id="editHint" style="display:none; font-size:13px; color:var(--grape-deep); margin:4px 0;">corat-coret pakai Pen/Hapus, atau pilih 😍 Stiker terus tap fotonya buat nempelin emoji ✨</div>
+        <div class="emailBox">
+          <input type="email" id="emailInput" placeholder="email tujuan (opsional)">
+          <button onclick="sendPhotoStrip()">📧 Kirim Foto</button>
+        </div>
+        <div id="emailNote"></div>
+      </div>
+      <canvas id="captureCanvas" style="display:none;"></canvas>
+
+      <div id="liveBonus" style="display:none; margin-top:14px; border-top:2px dashed var(--grape); padding-top:10px;">
+        <b>🎬 Bonus Live Photo!</b>
+        <div style="font-size:13px; color:var(--grape-deep); margin:4px 0 8px;">tiap foto direkam ~1.4 detik pas kejepret — putar terus buat ngeliat gerakannya lagi ✨</div>
+        <div class="liveGrid" id="liveGrid"></div>
+
+        <div id="liveComboWrap" style="margin-top:14px;">
+          <b>🎬✨ Live Photo Gabungan (versi semuanya jadi satu!)</b>
+          <div style="font-size:13px; color:var(--grape-deep); margin:4px 0 8px;">keempat momen live-nya digabung muter bareng dalam satu video.</div>
+          <canvas id="liveComboCanvas" width="320" height="320" style="border:3px solid var(--plum); background:#111; max-width:100%; display:block;"></canvas>
+          <div class="pb-controls" style="margin-top:8px;">
+            <button id="liveComboRecBtn" onclick="recordLiveCombo()">💾 Simpan Video Gabungan</button>
+          </div>
+          <div id="liveComboStatus" style="font-size:13px; color:var(--grape-deep); margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <div class="galleryWrap">
+        <b>🎞️ Galeri Berjalan</b>
+        <div class="marquee" id="marquee">
+          <div class="marqueeTrack" id="marqueeTrack">
+            <div class="marqueeEmpty">belum ada foto, jepret dulu yuk!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MUSIC WINDOW -->
+  <div class="window" id="win-music" style="top:100px; left:340px; width:340px;">
+    <div class="titlebar">
+      <div class="ttl">🎧 mediaplayer.exe</div>
+      <div class="winbtns">
+        <button onclick="minimizeWindow('win-music')">_</button>
+        <button onclick="closeWindow('win-music')">×</button>
+      </div>
+    </div>
+    <div class="winbody">
+      <div id="tracklist"></div>
+      <div id="nowPlaying">pilih lagu buat mulai…</div>
+      <div class="playerbar">
+        <button onclick="prevTrack()">⏮</button>
+        <button id="playBtn" onclick="togglePlay()">▶</button>
+        <button onclick="nextTrack()">⏭</button>
+        <div id="progWrap" onclick="seek(event)"><div id="prog"></div></div>
+        <div id="timeLbl">0:00 / 0:00</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT WINDOW -->
+  <div class="window" id="win-about" style="top:140px; left:200px; width:340px;">
+    <div class="titlebar">
+      <div class="ttl">ℹ️ Tentang Zendika</div>
+      <div class="winbtns"><button onclick="closeWindow('win-about')">×</button></div>
+    </div>
+    <div class="winbody">
+      🍬 <b>Selamat datang di Zendika!</b><br><br>
+      Pakai Photobooth buat foto-foto lucu, atau nyalain Music Player buat nemenin kamu jelajah desktop ini.<br><br>
+      - Pilih template di Photobooth<br>
+      - Klik "Buka Kamera" lalu "Jepret!"<br>
+      - Nggak ada kamera? Upload foto aja<br>
+      - Simpan hasilnya ke galeri kamu 💾
+    </div>
+  </div>
+
+  <!-- VISITORS WINDOW -->
+  <div class="window" id="win-visitors" style="top:110px; left:260px; width:380px;">
+    <div class="titlebar">
+      <div class="ttl">👥 Pengunjung</div>
+      <div class="winbtns"><button onclick="loadVisitors()" title="Refresh">↻</button><button onclick="closeWindow('win-visitors')">×</button></div>
+    </div>
+    <div class="winbody">
+      <div class="vsStats">
+        <div class="vsStat"><b id="vsTotal">–</b>total kunjungan</div>
+        <div class="vsStat"><b id="vsUnique">–</b>pengunjung unik</div>
+      </div>
+      <div class="vsMe" id="vsMe">📍 lokasi kamu: nyari…</div>
+      <div style="font-size:15px; color:var(--grape); margin-bottom:6px;">yang barusan mampir (lokasi tiap pengunjung ada di bawah):</div>
+      <ul class="vsList" id="vsList"><li class="vsMsg">memuat…</li></ul>
+    </div>
+  </div>
+
+  <!-- TRASH WINDOW -->
+  <div class="window" id="win-trash" style="top:180px; left:120px; width:260px;">
+    <div class="titlebar">
+      <div class="ttl">🗑️ Recycle Bin</div>
+      <div class="winbtns"><button onclick="closeWindow('win-trash')">×</button></div>
+    </div>
+    <div class="winbody">kosong. rapi banget ternyata 🧹</div>
+  </div>
+</div>
+
+<div id="startmenu">
+  <div class="head">🍬 Zendika</div>
+  <button onclick="openWindow('win-photobooth'); toggleStart(false)">📷 Buka Photobooth</button>
+  <button onclick="openWindow('win-music'); toggleStart(false)">🎧 Buka Music Player</button>
+  <button onclick="openWindow('win-visitors'); toggleStart(false)">👥 Pengunjung</button>
+  <button onclick="openWindow('win-about'); toggleStart(false)">ℹ️ Tentang</button>
+  <hr>
+  <button onclick="doShutdown()">⏻ Matiin Komputer…</button>
+</div>
+
+<div id="taskbar">
+  <button id="startbtn" onclick="toggleStart()">🍬 Mulai</button>
+  <div id="tasks"></div>
+  <div id="clock"></div>
+</div>
+
+<script>
+/* ---------------- BOOT ---------------- */
+window.addEventListener('load', ()=>{
+  recordVisit();
+  setTimeout(()=>{
+    const b = document.getElementById('boot');
+    b.style.opacity = '0';
+    setTimeout(()=> b.style.display='none', 650);
+  }, 1700);
+});
+
+/* ---------------- PENGUNJUNG (dicatat di Netlify Database lewat /api/visits) ---------------- */
+function getVisitorId(){
+  let id = null;
+  try{ id = localStorage.getItem('zendikaVisitorId'); }catch(e){}
+  if(!id || !/^[a-zA-Z0-9-]{8,64}$/.test(id)){
+    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+    try{ localStorage.setItem('zendikaVisitorId', id); }catch(e){}
+  }
+  return id;
+}
+let myLocation = null;
+function showMyLoc(){
+  const el = document.getElementById('vsMe');
+  if(!el) return;
+  const t = myLocation ? [myLocation.city, myLocation.country].filter(Boolean).join(', ') : '';
+  el.textContent = '📍 lokasi kamu: ' + (t || 'nggak diketahui');
+}
+async function recordVisit(){
+  // lokasi dideteksi langsung di server Netlify dari request, jadi nggak perlu layanan luar yang sering gagal
+  try{
+    const res = await fetch('/api/visits', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({visitorId:getVisitorId()})
+    });
+    if(!res.ok) throw new Error(res.status);
+    renderVisitors(await res.json());
+  }catch(e){}
+}
+async function loadVisitors(){
+  try{
+    const res = await fetch('/api/visits?me=' + encodeURIComponent(getVisitorId()));
+    if(!res.ok) throw new Error(res.status);
+    renderVisitors(await res.json());
+  }catch(e){
+    document.getElementById('vsList').innerHTML = '<li class="vsMsg">gagal memuat data pengunjung 😢</li>';
+  }
+}
+function visitAgo(iso){
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime())/1000));
+  if(sec < 60) return 'barusan';
+  if(sec < 3600) return Math.floor(sec/60) + ' mnt lalu';
+  if(sec < 86400) return Math.floor(sec/3600) + ' jam lalu';
+  if(sec < 86400*7) return Math.floor(sec/86400) + ' hari lalu';
+  return new Date(iso).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+}
+function renderVisitors(data){
+  if(data.me){ myLocation = data.me; }
+  showMyLoc();
+  const recent = data.recent||[];
+  document.getElementById('vsTotal').textContent = data.totalVisits;
+  document.getElementById('vsUnique').textContent = data.uniqueVisitors;
+  const list = document.getElementById('vsList');
+  list.innerHTML = '';
+  if(!recent.length){ list.innerHTML = '<li class="vsMsg">belum ada pengunjung</li>'; return; }
+  const icons = {Phone:'📱', Tablet:'📲', Desktop:'💻'};
+  recent.forEach(v=>{
+    const li = document.createElement('li');
+    if(v.isYou) li.className = 'you';
+    const ico = document.createElement('div'); ico.className = 'vsIco'; ico.textContent = icons[v.device] || '🖥️';
+    const main = document.createElement('div'); main.className = 'vsMain';
+    const place = [v.city, v.country].filter(Boolean).join(', ') || 'lokasi nggak diketahui';
+    const title = document.createElement('div'); title.textContent = '📍 ' + place;
+    if(v.isYou){ const you = document.createElement('span'); you.className = 'vsYou'; you.textContent = 'KAMU'; title.appendChild(you); }
+    const sub = document.createElement('div'); sub.className = 'vsSub'; sub.textContent = v.device + ' · ' + v.os + ' · ' + v.browser;
+    main.append(title, sub);
+    const time = document.createElement('div'); time.className = 'vsTime'; time.textContent = visitAgo(v.at); time.title = new Date(v.at).toLocaleString('id-ID');
+    li.append(ico, main, time);
+    list.appendChild(li);
+  });
+}
+
+/* ---------------- CLOCK ---------------- */
+function tickClock(){
+  const d = new Date();
+  document.getElementById('clock').textContent = d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(tickClock, 1000); tickClock();
+
+/* ---------------- WINDOW MANAGEMENT ---------------- */
+let zTop = 10;
+const winTitles = {
+  'win-photobooth':'📷 Photobooth',
+  'win-music':'🎧 Music Player',
+  'win-about':'ℹ️ Tentang',
+  'win-visitors':'👥 Pengunjung',
+  'win-trash':'🗑️ Recycle Bin'
+};
+
+function openWindow(id){
+  const w = document.getElementById(id);
+  if(id==='win-visitors') loadVisitors();
+  w.classList.add('open');
+  focusWindow(id);
+  ensureTaskItem(id);
+}
+function closeWindow(id){
+  document.getElementById(id).classList.remove('open');
+  removeTaskItem(id);
+  if(id==='win-photobooth'){ stopCamera(); stopLiveCombo(); }
+}
+function minimizeWindow(id){
+  document.getElementById(id).classList.remove('open');
+}
+function focusWindow(id){
+  zTop++;
+  document.getElementById(id).style.zIndex = zTop;
+  document.querySelectorAll('.taskitem').forEach(t=>t.classList.toggle('active', t.dataset.id===id));
+}
+function ensureTaskItem(id){
+  if(document.querySelector('.taskitem[data-id="'+id+'"]')) { focusWindow(id); return; }
+  const btn = document.createElement('div');
+  btn.className='taskitem'; btn.dataset.id=id; btn.textContent = winTitles[id];
+  btn.onclick = ()=>{
+    const w = document.getElementById(id);
+    if(w.classList.contains('open')){ minimizeWindow(id); }
+    else { w.classList.add('open'); focusWindow(id); }
+  };
+  document.getElementById('tasks').appendChild(btn);
+  focusWindow(id);
+}
+function removeTaskItem(id){
+  const el = document.querySelector('.taskitem[data-id="'+id+'"]');
+  if(el) el.remove();
+}
+
+/* draggable windows */
+document.querySelectorAll('.window').forEach(w=>{
+  const bar = w.querySelector('.titlebar');
+  let ox=0, oy=0, dragging=false;
+  bar.addEventListener('mousedown', e=>{
+    if(e.target.tagName==='BUTTON') return;
+    dragging = true; ox = e.clientX - w.offsetLeft; oy = e.clientY - w.offsetTop;
+    focusWindow(w.id);
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    w.style.left = Math.max(0, e.clientX-ox)+'px';
+    w.style.top = Math.max(0, e.clientY-oy)+'px';
+  });
+  window.addEventListener('mouseup', ()=> dragging=false);
+  w.addEventListener('mousedown', ()=> focusWindow(w.id));
+});
+
+/* ---------------- START MENU ---------------- */
+function toggleStart(force){
+  const m = document.getElementById('startmenu');
+  if(typeof force === 'boolean'){ m.classList.toggle('open', force); return; }
+  m.classList.toggle('open');
+}
+document.addEventListener('click', e=>{
+  const m = document.getElementById('startmenu');
+  if(!m.contains(e.target) && e.target.id!=='startbtn') m.classList.remove('open');
+});
+function doShutdown(){
+  toggleStart(false);
+  document.getElementById('shutdown').classList.add('on');
+}
+
+/* ---------------- PHOTOBOOTH ---------------- */
+let stream = null;
+let facing = 'user';
+/* Default: kamera depan TIDAK di-mirror (apa adanya dari kamera).
+   Tombol "Balik" dipakai kalau perangkat ngirim stream yang sudah kebalik duluan. */
+let flipLocal = false, flipRemote = false;
+try{ flipLocal = localStorage.getItem('zendikaFlipLocal')==='1'; flipRemote = localStorage.getItem('zendikaFlipRemote')==='1'; }catch(e){}
+function localIsFront(){
+  if(!stream) return false;
+  const t = stream.getVideoTracks()[0];
+  const st = (t && t.getSettings) ? t.getSettings() : {};
+  if(st.facingMode) return st.facingMode === 'user';
+  if(t && /front|user|depan/i.test(t.label||'')) return true;
+  const sel = document.getElementById('camDeviceSelect');
+  return !(sel && sel.value) && facing === 'user';
+}
+function applyFlip(){
+  const lv = document.getElementById('video');
+  const rv = document.getElementById('videoRemote');
+  // flip hanya buat kamera depan; kamera belakang tetap apa adanya
+  lv.classList.toggle('flipped', flipLocal && localIsFront());
+  rv.classList.toggle('flipped', flipRemote);
+  const b1 = document.getElementById('btnFlip');
+  const b2 = document.getElementById('btnFlipRemote');
+  if(b1) b1.textContent = '↔️ Balik Kamera Depan: ' + (flipLocal ? 'ON' : 'OFF');
+  if(b2) b2.textContent = '↔️ Balik Kamera HP: ' + (flipRemote ? 'ON' : 'OFF');
+}
+function toggleFlipLocal(){
+  flipLocal = !flipLocal;
+  try{ localStorage.setItem('zendikaFlipLocal', flipLocal?'1':'0'); }catch(e){}
+  applyFlip();
+}
+function toggleFlipRemote(){
+  flipRemote = !flipRemote;
+  try{ localStorage.setItem('zendikaFlipRemote', flipRemote?'1':'0'); }catch(e){}
+  applyFlip();
+}
+let shots = [null,null,null,null];
+let frameStyle = 'manis';
+let layoutStyle = 'dual';
+let customGridDesign = null;
+let customGridSlots = null; // {list:[{x,y,w,h},...], naturalW, naturalH} — hasil deteksi kotak putih di template upload user
+// state buat editor slot manual (dipake kalo auto-deteksi gagal, misal kotaknya isinya pattern rame bukan warna solid)
+let slotEditorState = null; // {naturalW, naturalH, scale, rects:[{x,y,w,h} dlm koordinat natural]}
+let slotEditorDrag = null; // {startX, startY} posisi awal drag lagi jalan, dlm koordinat canvas (bukan natural)
+const HQ_OUTPUT_SCALE = 3; // biar hasil download/print jadi tajam & HD, bukan cuma foto sumbernya doang
+let newsHeadline = 'BREAKING NEWS!';
+let newsTagline = 'candid moments, captured live';
+let newsMasthead = 'Zendika';
+let squadTitle = 'SQUAD';
+let squadSubtitle = 'GOALS';
+let squadCaption = 'AT WHEREVER WE ARE';
+let pixelQuestTitle = 'QUEST LOG';
+let pixelQuestSubtitle = 'LVL UP MOMENTS';
+let scrapGrungeTitle = 'GOOD TIMES ONLY';
+let scrapGrungeSubtitle = '* candid & unfiltered *';
+let megaGridTitle = 'MEGA MOMENTS';
+let megaGridSubtitle = 'foto jadi satu kenangan';
+let reorderMode = false;
+let reorderPick = null;
+let photoFilter = 'none';
+// Preview dan foto memakai orientasi asli kamera, tanpa mirror.
+const photoFilters = [
+  {key:'none',    label:'Normal',  css:'none'},
+  {key:'bw',      label:'B & W',   css:'grayscale(1) contrast(1.08)'},
+  {key:'sepia',   label:'Sepia',   css:'sepia(0.85) contrast(1.05) brightness(1.02)'},
+  {key:'vintage', label:'Vintage', css:'sepia(0.35) contrast(1.12) saturate(1.35) hue-rotate(-6deg)'},
+  {key:'cool',    label:'Cool',    css:'saturate(1.15) hue-rotate(15deg) brightness(1.03)'},
+  {key:'vivid',   label:'Vivid',   css:'saturate(1.6) contrast(1.15)'},
+  {key:'soft',    label:'Soft',    css:'brightness(1.08) saturate(0.85) contrast(0.95)'},
+  {key:'noir',    label:'Noir',    css:'grayscale(1) contrast(1.45) brightness(0.88)'}
+];
+function getFilterCSS(key){
+  const f = photoFilters.find(f=>f.key===key);
+  return f ? f.css : 'none';
+}
+function renderFilterRow(){
+  const row = document.getElementById('filterRow');
+  if(!row) return;
+  row.innerHTML = '';
+  photoFilters.forEach(f=>{
+    const btn = document.createElement('button');
+    btn.className = 'filterSwatch' + (photoFilter===f.key ? ' sel' : '');
+    btn.textContent = f.label;
+    btn.onclick = ()=> chooseFilter(f.key);
+    row.appendChild(btn);
+  });
+}
+function chooseFilter(key){
+  photoFilter = key;
+  renderFilterRow();
+  // preview langsung di kamera live biar keliatan efeknya pas jepret
+  const v = document.getElementById('video');
+  const vr = document.getElementById('videoRemote');
+  if(v) v.style.filter = getFilterCSS(key);
+  if(vr) vr.style.filter = getFilterCSS(key);
+  if(shots.every(s=>s)) composeStrip();
+}
+
+const frameColors = {
+  manis:    {bg:'#ffb6d9', border:'#241536', accent:'#5eead4', label:'🍭 Strip Manis'},
+  polaroid: {bg:'#fdf6ec', border:'#241536', accent:'#c98a3e', label:'📸 Polaroid Klasik'},
+  pastel:   {bg:'#dff3ff', border:'#5b7fa6', accent:'#ffb6d9', label:'☁️ Awan Pastel'},
+  galaksi:  {bg:'#1b0f36', border:'#ffd166', accent:'#c084fc', label:'🌌 Galaksi Kilau'}
+};
+
+function chooseLayout(btn, key){
+  document.querySelectorAll('#lgTrack .lgCard').forEach(b=>b.classList.remove('sel'));
+  if(btn) btn.classList.add('sel');
+  layoutStyle = key;
+  updateLayoutHeading(key);
+  renderLayoutPreview(key);
+  const newsRow = document.getElementById('newsTextRow');
+  if(newsRow) newsRow.style.display = (key==='news') ? 'flex' : 'none';
+  const squadRow = document.getElementById('squadTextRow');
+  if(squadRow) squadRow.style.display = (key==='squad') ? 'flex' : 'none';
+  const pqRow = document.getElementById('pixelQuestTextRow');
+  if(pqRow) pqRow.style.display = (key==='pixelquest') ? 'flex' : 'none';
+  const sgRow = document.getElementById('scrapGrungeTextRow');
+  if(sgRow) sgRow.style.display = (key==='scrapgrunge') ? 'flex' : 'none';
+  const mgRow = document.getElementById('megaGridTextRow');
+  if(mgRow) mgRow.style.display = (key==='megagrid') ? 'flex' : 'none';
+  const card = layoutCards.find(c=>c.key===key);
+  const needed = neededShotsFor(key, card);
+  const keepPhotos = (key==='grid' && customGridSlots && shots.some(s=>s)); // jangan buang foto yang udah diambil
+  if(needed !== shots.length && !keepPhotos){
+    resizeShotsForLayout(needed);
+  }
+  if(shots.every(s=>s)) composeStrip();
+}
+
+/* dipanggil pas ganti ke/dari layout yang butuh jumlah foto beda dari 4 (misal Mega Grid = 9 foto).
+   foto lama direset karena jumlah slotnya berubah, thumbnail di bawah kamera juga dibangun ulang sejumlah slot baru. */
+function resizeShotsForLayout(count){
+  shotLiveClips.forEach(c=>{ if(c) URL.revokeObjectURL(c); });
+  shots = new Array(count).fill(null);
+  shotLiveClips = new Array(count).fill(null);
+  const wrap = document.getElementById('thumbs');
+  if(wrap){
+    wrap.innerHTML = '';
+    for(let i=0;i<count;i++){
+      const d = document.createElement('div');
+      d.className = 'thumb';
+      d.dataset.i = i;
+      d.textContent = '?';
+      wrap.appendChild(d);
+    }
+  }
+  renderThumbs();
+  document.getElementById('stripPreview').style.display = 'none';
+  renderLiveBonus();
+  document.getElementById('pbStatus').textContent = 'layout ini butuh '+count+' foto — jepret/upload dari awal ya 📸';
+}
+
+
+/* tema warna tiap template: dipakai buat mewarnai thumbnail galeri & panel detail
+   biar keliatan mirip hasil aslinya sebelum dipilih */
+const layoutTheme = {
+  single:      {bg:'linear-gradient(160deg,#241536,#3a2354)'},
+  dual:        {bg:'linear-gradient(160deg,#241536,#3a2354)'},
+  grid:        {bg:'linear-gradient(160deg,#7b5ea7,#ff7ec7)'},
+  scrap:       {bg:'linear-gradient(160deg,#fff6fb,#f3e0f0)'},
+  manga:       {bg:'#f5f1e8'},
+  vintage:     {bg:'#ece0c4'},
+  news:        {bg:'#f4efe2'},
+  wall:        {bg:'linear-gradient(160deg,#b98a5e,#9c7048)'},
+  stickerbomb: {bg:'linear-gradient(135deg,#ffe1ef,#e4d4ff 55%,#c9f4e8)'},
+  squad:       {bg:'linear-gradient(160deg,#8a7bd8,#ffb84d)'},
+  pixelquest:  {bg:'linear-gradient(160deg,#1b1140,#3a1f6b)'},
+  scrapgrunge: {bg:'#181616'},
+  megagrid:    {bg:'linear-gradient(135deg,#ffe1ef,#f3e6ff 55%,#d9fbf0)'},
+  halloween:   {bg:'linear-gradient(160deg,#ff9a2f,#f88a1c)'}
+};
+
+/* judul besar ikut berubah sesuai template yang diklik */
+function updateLayoutHeading(key){
+  const card = layoutCards.find(c=>c.key===key);
+  const t = document.getElementById('lgTitle');
+  const sub = document.getElementById('lgSub');
+  if(!card || !t || !sub) return;
+  t.textContent = card.name.toLowerCase();
+  sub.textContent = 'Tata letak terpilih · ' + card.size;
+  t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
+}
+
+/* data kartu galeri tata letak: kategori, nama tampilan, ukuran & badge */
+const layoutCards = [
+  {key:'halloween', cat:'special', name:'Halloween Booth · 6 Foto', size:'4 × 6 in strip', badge:'HALLOWEEN', green:true, shotsNeeded:6},
+  {key:'single',  cat:'classic', name:'Satu Strip · 4 Foto',    size:'6 × 2 in strip', badge:'TEMPLATE LAYOUT'},
+  {key:'dual',    cat:'classic', name:'Dua Strip · 4 Foto',     size:'6 × 2 in strip', badge:'TEMPLATE LAYOUT'},
+  {key:'grid',    cat:'studio',  name:'Kolase Grid · 4 Foto',   size:'6 × 4 in grid',  badge:'TEMPLATE LAYOUT'},
+  {key:'scrap',   cat:'special', name:'Kolase Estetik · 4 Foto',size:'6 × 4 in grid',  badge:'AESTHETIC PICK', green:true},
+  {key:'manga',   cat:'filter',  name:'Panel Manga · 4 Foto',   size:'6 × 4 in panel', badge:'TEMPLATE LAYOUT'},
+  {key:'vintage', cat:'special', name:'Vintage Klasik · 4 Foto',size:'6 × 2 in strip', badge:'HOLIDAY SPECIAL', green:true},
+  {key:'news',    cat:'special', name:'Koran Edition · 4 Foto', size:'6 × 9 in koran', badge:'NEW', green:true},
+  {key:'wall',    cat:'studio',  name:'Polaroid Wall · 4 Foto', size:'6 × 8 in wall',  badge:'NEW'},
+  {key:'stickerbomb', cat:'special', name:'Sticker Bomb · 4 Foto', size:'6 × 5 in grid', badge:'NEW', green:true},
+  {key:'squad', cat:'special', name:'Squad Goals · 4 Foto', size:'6 × 8.5 in poster', badge:'NEW', green:true},
+  {key:'pixelquest', cat:'special', name:'Pixel Quest · 4 Foto', size:'6 × 20 in strip', badge:'NEW', green:true},
+  {key:'scrapgrunge', cat:'special', name:'Scrapbook Grunge · 4 Foto', size:'3 × 10 in strip', badge:'NEW', green:true},
+  {key:'megagrid', cat:'studio', name:'Mega Grid · 9 Foto', size:'8 × 8 in grid', badge:'NEW', green:true, shotsNeeded:9}
+];
+
+function buildLayoutCards(cat){
+  const track = document.getElementById('lgTrack');
+  if(!track) return;
+  cat = cat || 'all';
+  track.innerHTML = '';
+  layoutCards.filter(c => cat==='all' || c.cat===cat).forEach(c=>{
+    const prev = layoutPreviews[c.key] || layoutPreviews.dual;
+    const card = document.createElement('div');
+    card.className = 'lgCard' + (c.key===layoutStyle ? ' sel' : '');
+    card.dataset.layout = c.key;
+    card.onclick = function(){ chooseLayout(card, c.key); };
+    const theme = layoutTheme[c.key] || {bg:'#fdf4f9'};
+    card.innerHTML =
+      '<span class="lgBadge'+(c.green?' green':'')+'">'+c.badge+'</span>' +
+      '<div class="lgThumb"><div class="layoutPreviewBox" style="background:'+theme.bg+'">'+prev.html+'</div></div>' +
+      '<div class="lgName">'+c.name+'</div>' +
+      '<div class="lgSize">'+c.size+'</div>';
+    track.appendChild(card);
+  });
+}
+
+function filterLayouts(btn, cat){
+  document.querySelectorAll('#lgTabs button').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  buildLayoutCards(cat);
+}
+
+function scrollLayouts(dir){
+  const track = document.getElementById('lgTrack');
+  if(track) track.scrollBy({left: dir*300, behavior:'smooth'});
+}
+
+/* diagram sederhana tiap tata letak, biar keliatan bentuknya sebelum jepret foto */
+const layoutPreviews = {
+  halloween: {
+    label: '<b>Halloween Booth</b> — 6 foto disusun 2 kolom × 3 baris di atas latar oranye berpola labu, kucing hitam ngintip di kiri atas & duduk di kanan bawah, plus tulisan HAPPY HALLOWEEN.',
+    html: `
+      <div class="prevBar" style="left:10px; top:0; width:100px; height:150px; background:#f58a1f;"></div>
+      <div class="prevBar" style="left:16px; top:9px; width:26px; height:19px; background:#1a0b2e; border-radius:50%;"></div>
+      <div class="prevBar" style="left:58px; top:9px; width:46px; height:8px; background:#8a4fe8; border-radius:4px;"></div>
+      <div class="prevBar" style="left:52px; top:20px; width:54px; height:10px; background:#8a4fe8; border-radius:4px;"></div>
+      <div class="prevRect" style="left:15px; top:35px; width:43px; height:26px; background:#fff3e0;"></div>
+      <div class="prevRect" style="left:62px; top:35px; width:43px; height:26px; background:#fff3e0;"></div>
+      <div class="prevRect" style="left:15px; top:65px; width:43px; height:26px; background:#fff3e0;"></div>
+      <div class="prevRect" style="left:62px; top:65px; width:43px; height:26px; background:#fff3e0;"></div>
+      <div class="prevRect" style="left:15px; top:95px; width:43px; height:26px; background:#fff3e0;"></div>
+      <div class="prevRect" style="left:62px; top:95px; width:43px; height:26px; background:#fff3e0;"></div>
+      <div class="prevBar" style="left:34px; top:129px; width:44px; height:9px; background:#8a4fe8; border-radius:4px;"></div>
+      <div style="position:absolute; left:14px; top:124px; font-size:16px; line-height:1;">🎃</div>
+      <div class="prevBar" style="left:82px; top:124px; width:22px; height:24px; background:#1a0b2e; border-radius:11px 11px 4px 4px;"></div>`
+  },
+  single: {
+    label: '<b>Satu Strip</b> — 4 foto ditumpuk dalam satu kolom memanjang, kayak strip photobooth klasik.',
+    html: `
+      <div class="prevRect" style="left:14px; top:8px; width:92px; height:26px;"></div>
+      <div class="prevRect" style="left:14px; top:38px; width:92px; height:26px;"></div>
+      <div class="prevRect" style="left:14px; top:68px; width:92px; height:26px;"></div>
+      <div class="prevRect" style="left:14px; top:98px; width:92px; height:26px;"></div>
+      <div class="prevBar" style="left:14px; top:128px; width:92px; height:14px; background:var(--pink-deep);"></div>`
+  },
+  dual: {
+    label: '<b>Dua Strip</b> — dua kolom film berdampingan (dengan lubang sprocket), masing-masing berisi 4 foto yang sama.',
+    html: `
+      <div class="prevRect" style="left:8px; top:10px; width:44px; height:24px;"></div>
+      <div class="prevRect" style="left:8px; top:38px; width:44px; height:24px;"></div>
+      <div class="prevRect" style="left:8px; top:66px; width:44px; height:24px;"></div>
+      <div class="prevRect" style="left:8px; top:94px; width:44px; height:24px;"></div>
+      <div class="prevBar" style="left:8px; top:122px; width:44px; height:18px; background:var(--pink-deep);"></div>
+      <div class="prevRect" style="left:64px; top:10px; width:44px; height:24px;"></div>
+      <div class="prevRect" style="left:64px; top:38px; width:44px; height:24px;"></div>
+      <div class="prevRect" style="left:64px; top:66px; width:44px; height:24px;"></div>
+      <div class="prevRect" style="left:64px; top:94px; width:44px; height:24px;"></div>
+      <div class="prevBar" style="left:64px; top:122px; width:44px; height:18px; background:var(--mint);"></div>`
+  },
+  grid: {
+    label: '<b>Kolase Grid</b> — 4 foto disusun 2×2 sedikit miring di atas gradasi warna, ada judul di atas & tanggal di bawah.',
+    html: `
+      <div class="prevBar" style="left:6px; top:6px; width:106px; height:14px; background:rgba(255,255,255,.9);"></div>
+      <div class="prevRect" style="left:10px; top:28px; width:46px; height:50px; transform:rotate(-3deg);"></div>
+      <div class="prevRect" style="left:62px; top:24px; width:46px; height:50px; transform:rotate(3deg);"></div>
+      <div class="prevRect" style="left:8px; top:84px; width:46px; height:50px; transform:rotate(2deg);"></div>
+      <div class="prevRect" style="left:64px; top:88px; width:46px; height:50px; transform:rotate(-2deg);"></div>
+      <div class="prevBar" style="left:6px; top:138px; width:106px; height:8px; background:rgba(255,255,255,.75);"></div>`
+  },
+  scrap: {
+    label: '<b>Kolase Estetik</b> — 4 foto ala polaroid ditempel serong di atas kertas scrapbook, tiap foto ada washi tape-nya.',
+    html: `
+      <div class="prevRect" style="left:10px; top:14px; width:46px; height:54px; transform:rotate(-6deg);"></div>
+      <div class="prevTape" style="left:22px; top:6px; width:22px; height:10px; transform:rotate(-6deg);"></div>
+      <div class="prevRect" style="left:64px; top:14px; width:46px; height:54px; transform:rotate(5deg);"></div>
+      <div class="prevTape" style="left:76px; top:6px; width:22px; height:10px; transform:rotate(5deg);"></div>
+      <div class="prevRect" style="left:10px; top:86px; width:46px; height:54px; transform:rotate(4deg);"></div>
+      <div class="prevTape" style="left:22px; top:78px; width:22px; height:10px; transform:rotate(4deg);"></div>
+      <div class="prevRect" style="left:64px; top:86px; width:46px; height:54px; transform:rotate(-5deg);"></div>
+      <div class="prevTape" style="left:76px; top:78px; width:22px; height:10px; transform:rotate(-5deg);"></div>`
+  },
+  manga: {
+    label: '<b>Panel Manga</b> — kolom kiri 3 panel foto kecil ditumpuk, kolom kanan 1 foto besar dengan judul & kotak keterangan.',
+    html: `
+      <div class="prevRect" style="left:8px; top:8px; width:36px; height:40px;"></div>
+      <div class="prevRect" style="left:8px; top:52px; width:36px; height:40px;"></div>
+      <div class="prevRect" style="left:8px; top:96px; width:36px; height:40px;"></div>
+      <div class="prevBar" style="left:50px; top:8px; width:62px; height:16px; background:#111;"></div>
+      <div class="prevRect" style="left:50px; top:28px; width:62px; height:78px;"></div>
+      <div class="prevCap" style="left:50px; top:110px; width:62px; height:26px; background:#fff; border:1.5px solid #111;"></div>`
+  },
+  vintage: {
+    label: '<b>Vintage Klasik</b> — foto disusun satu kolom gaya instax lawas (sephia), tiap foto ada keterangan & tanggal di bawahnya.',
+    html: `
+      <div class="prevBar" style="left:10px; top:6px; width:100px; height:12px; background:#6e5030;"></div>
+      <div class="prevRect" style="left:14px; top:24px; width:92px; height:26px; filter:sepia(.5);"></div>
+      <div class="prevCap" style="left:14px; top:50px; width:92px; height:8px; background:#d6b88c;"></div>
+      <div class="prevRect" style="left:14px; top:64px; width:92px; height:26px; filter:sepia(.5);"></div>
+      <div class="prevCap" style="left:14px; top:90px; width:92px; height:8px; background:#d6b88c;"></div>
+      <div class="prevRect" style="left:14px; top:104px; width:92px; height:26px; filter:sepia(.5);"></div>
+      <div class="prevCap" style="left:14px; top:130px; width:92px; height:8px; background:#d6b88c;"></div>`
+  },
+  news: {
+    label: '<b>Koran Edition</b> — gaya headline koran retro: judul "BREAKING NEWS", klip kertas di atas, 4 foto disusun 2\u00d72, kotak info di bawah.',
+    html: `
+      <div class="prevBar" style="left:36px; top:2px; width:16px; height:10px; border-radius:0 0 4px 4px; background:#b9bcc4;"></div>
+      <div class="prevBar" style="left:8px; top:14px; width:104px; height:10px; background:#111;"></div>
+      <div class="prevBar" style="left:8px; top:26px; width:104px; height:16px; background:#4a4d54;"></div>
+      <div class="prevRect" style="left:10px; top:46px; width:48px; height:38px; filter:grayscale(1) contrast(1.1);"></div>
+      <div class="prevRect" style="left:62px; top:46px; width:48px; height:38px; filter:grayscale(1) contrast(1.1);"></div>
+      <div class="prevRect" style="left:10px; top:88px; width:48px; height:38px; filter:grayscale(1) contrast(1.1);"></div>
+      <div class="prevRect" style="left:62px; top:88px; width:48px; height:38px; filter:grayscale(1) contrast(1.1);"></div>
+      <div class="prevCap" style="left:8px; top:130px; width:104px; height:14px; background:#d8d4c8;"></div>`
+  },
+  wall: {
+    label: '<b>Polaroid Wall</b> — 4 foto polaroid ditempel agak berantakan & serong di papan gabus, tiap foto ada pin jarum di atasnya.',
+    html: `
+      <div class="prevRect" style="left:14px; top:20px; width:44px; height:52px; transform:rotate(-6deg); border:5px solid #fffaf3;"></div>
+      <div style="position:absolute; left:34px; top:16px; width:6px; height:6px; border-radius:50%; background:#c81e1e; box-shadow:0 1px 2px rgba(0,0,0,.4);"></div>
+      <div class="prevRect" style="left:66px; top:14px; width:44px; height:52px; transform:rotate(4deg); border:5px solid #fffaf3;"></div>
+      <div style="position:absolute; left:86px; top:10px; width:6px; height:6px; border-radius:50%; background:#2f7d3a; box-shadow:0 1px 2px rgba(0,0,0,.4);"></div>
+      <div class="prevRect" style="left:16px; top:78px; width:44px; height:52px; transform:rotate(3deg); border:5px solid #fffaf3;"></div>
+      <div style="position:absolute; left:36px; top:74px; width:6px; height:6px; border-radius:50%; background:#ffd166; box-shadow:0 1px 2px rgba(0,0,0,.4);"></div>
+      <div class="prevRect" style="left:64px; top:82px; width:44px; height:52px; transform:rotate(-4deg); border:5px solid #fffaf3;"></div>
+      <div style="position:absolute; left:84px; top:78px; width:6px; height:6px; border-radius:50%; background:#5eead4; box-shadow:0 1px 2px rgba(0,0,0,.4);"></div>`
+  },
+  stickerbomb: {
+    label: '<b>Sticker Bomb</b> — grid 4 foto dengan washi tape warna-warni di pojok tiap foto, dikelilingi emoji dekorasi (bintang, kilau, pita).',
+    html: `
+      <div class="prevRect" style="left:10px; top:14px; width:50px; height:38px;"></div>
+      <div class="prevTape" style="left:14px; top:8px; width:20px; height:9px; background:#ff8fd0; transform:rotate(-8deg);"></div>
+      <div class="prevRect" style="left:64px; top:14px; width:50px; height:38px;"></div>
+      <div class="prevTape" style="left:88px; top:8px; width:20px; height:9px; background:#5eead4; transform:rotate(8deg);"></div>
+      <div class="prevRect" style="left:10px; top:56px; width:50px; height:38px;"></div>
+      <div class="prevTape" style="left:14px; top:50px; width:20px; height:9px; background:#ffd23f; transform:rotate(-6deg);"></div>
+      <div class="prevRect" style="left:64px; top:56px; width:50px; height:38px;"></div>
+      <div class="prevTape" style="left:88px; top:50px; width:20px; height:9px; background:#a78bfa; transform:rotate(6deg);"></div>
+      <div class="prevRect" style="left:10px; top:98px; width:50px; height:38px;"></div>
+      <div class="prevTape" style="left:14px; top:92px; width:20px; height:9px; background:#ff8fd0; transform:rotate(-5deg);"></div>
+      <div class="prevRect" style="left:64px; top:98px; width:50px; height:38px;"></div>
+      <div class="prevTape" style="left:88px; top:92px; width:20px; height:9px; background:#5eead4; transform:rotate(5deg);"></div>`
+  },
+  squad: {
+    label: '<b>Squad Goals</b> — poster comic pop-art dengan sunburst rays, judul besar bubble letter, 1 foto besar + 3 foto kecil sejajar, stempel & barcode dekoratif di bawah.',
+    html: `
+      <div class="prevBar" style="left:34px; top:4px; width:56px; height:10px; border-radius:6px; background:#ff5a5f;"></div>
+      <div class="prevCap" style="left:14px; top:18px; width:96px; height:20px; background:#ffe083; border:2px solid #1a1a1a;"></div>
+      <div class="prevRect" style="left:12px; top:42px; width:100px; height:56px; border:2px solid #1a1a1a;"></div>
+      <div class="prevRect" style="left:12px; top:102px; width:30px; height:28px; border:2px solid #1a1a1a;"></div>
+      <div class="prevRect" style="left:47px; top:102px; width:30px; height:28px; border:2px solid #1a1a1a;"></div>
+      <div class="prevRect" style="left:82px; top:102px; width:30px; height:28px; border:2px solid #1a1a1a;"></div>
+      <div class="prevTape" style="left:42px; top:134px; width:36px; height:14px; border-radius:8px; background:#ff5a5f;"></div>`
+  },
+  pixelquest: {
+    label: '<b>Pixel Quest</b> — strip vertikal ala quest-log game retro 8-bit, tiap foto jadi 1 "level" dihubungin jalur putus-putus dengan ikon bintang/hati/koin pixel.',
+    html: `
+      <div class="prevBar" style="left:20px; top:4px; width:88px; height:10px; background:#5eead4;"></div>
+      <div class="prevRect" style="left:24px; top:20px; width:80px; height:24px; border:2px solid #5eead4;"></div>
+      <div class="prevRect" style="left:24px; top:52px; width:80px; height:24px; border:2px solid #ffd23f;"></div>
+      <div class="prevRect" style="left:24px; top:84px; width:80px; height:24px; border:2px solid #ff8fd0;"></div>
+      <div class="prevRect" style="left:24px; top:116px; width:80px; height:24px; border:2px solid #a78bfa;"></div>
+      <div class="prevBar" style="left:20px; top:146px; width:88px; height:8px; background:#5eead4;"></div>`
+  },
+  scrapgrunge: {
+    label: '<b>Scrapbook Grunge</b> — mode strip panjang (1 kolom ke bawah, pas buat cetak), background gelap penuh coretan tangan, washi tape & bintang scribble, mood buku diary dicoret-coret.',
+    html: `
+      <div class="prevBar" style="left:20px; top:4px; width:88px; height:12px; background:#ff8fd0;"></div>
+      <div class="prevRect" style="left:16px; top:22px; width:96px; height:28px; border:3px solid #f4f1ea;"></div>
+      <div class="prevTape" style="left:54px; top:16px; width:20px; height:9px; background:#5eead4;"></div>
+      <div class="prevRect" style="left:16px; top:54px; width:96px; height:28px; border:3px solid #f4f1ea;"></div>
+      <div class="prevTape" style="left:54px; top:48px; width:20px; height:9px; background:#ffd23f;"></div>
+      <div class="prevRect" style="left:16px; top:86px; width:96px; height:28px; border:3px solid #f4f1ea;"></div>
+      <div class="prevTape" style="left:54px; top:80px; width:20px; height:9px; background:#ff8fd0;"></div>
+      <div class="prevRect" style="left:16px; top:118px; width:96px; height:28px; border:3px solid #f4f1ea;"></div>
+      <div class="prevTape" style="left:54px; top:112px; width:20px; height:9px; background:#5eead4;"></div>`
+  },
+  megagrid: {
+    label: '<b>Mega Grid</b> — 9 foto disusun rapi 3×3 dengan kartu bulat & bayangan lembut, cocok buat event rame-rame, judul & tanggal di atas-bawah.',
+    html: `
+      <div class="prevBar" style="left:20px; top:4px; width:88px; height:10px; background:#3a2a4a;"></div>
+      <div class="prevRect" style="left:8px; top:20px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:41px; top:20px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:74px; top:20px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:8px; top:53px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:41px; top:53px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:74px; top:53px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:8px; top:86px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:41px; top:86px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevRect" style="left:74px; top:86px; width:30px; height:30px; border-radius:8px;"></div>
+      <div class="prevBar" style="left:20px; top:122px; width:88px; height:8px; background:#3a2a4a;"></div>`
+  }
+};
+function renderLayoutPreview(key){
+  const data = layoutPreviews[key] || layoutPreviews.dual;
+  const theme = layoutTheme[key] || {bg:'#fdf4f9'};
+  const card = layoutCards.find(c=>c.key===key);
+
+  const preview = document.getElementById('lgDetailPreview');
+  if(preview){
+    preview.innerHTML = '<div class="layoutPreviewBox" style="background:'+theme.bg+'">'+data.html+'</div>';
+  }
+  const txt = document.getElementById('layoutPreviewText');
+  if(txt) txt.innerHTML = data.label;
+
+  const chips = document.getElementById('lgDetailChips');
+  if(chips && card){
+    const needed = card.shotsNeeded || 4;
+    chips.innerHTML =
+      '<span class="lgChip accent">'+card.badge+'</span>' +
+      '<span class="lgChip">📸 '+needed+' foto</span>' +
+      '<span class="lgChip">📐 '+card.size+'</span>';
+  }
+}
+
+/* deteksi slot foto di template grid yang diupload — otomatis, nggak perlu edit manual.
+   urutan strategi: (1) lubang transparan / kotak putih, (2) kotak warna polos apa aja,
+   (3) kalo dua-duanya gagal, grid dibikin otomatis ngikutin ukuran template & jumlah foto. */
+function orderSlotsReading(list, tol){
+  const rows = [];
+  list.forEach(c=>{
+    const cy = c.y + c.h/2;
+    let row = rows.find(r=>Math.abs(r.y-cy) < tol);
+    if(!row){ row = {y:cy, items:[]}; rows.push(row); }
+    row.items.push(c);
+  });
+  rows.sort((a,b)=>a.y-b.y);
+  const out = [];
+  rows.forEach(r=>{ r.items.sort((a,b)=>a.x-b.x); out.push(...r.items); });
+  return out;
+}
+function autoGridSlots(nw, nh, n){
+  n = Math.max(1, Math.min(12, n || 4));
+  const ratio = nh/nw;
+  let cols, rows;
+  if(n===1){ cols = 1; rows = 1; }
+  else if(ratio > n*0.55 && n<=6){ cols = 1; rows = n; } // template tinggi → strip vertikal
+  else { cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n*nw/nh)))); rows = Math.ceil(n/cols); }
+  const mx = nw*0.07, top = nh*0.08, bottom = nh*0.14, gx = nw*0.035, gy = nh*0.025;
+  const cw = (nw - mx*2 - gx*(cols-1))/cols;
+  const ch = (nh - top - bottom - gy*(rows-1))/rows;
+  const list = [];
+  for(let i=0;i<n;i++){
+    const r = Math.floor(i/cols), c = i%cols;
+    const inRow = Math.min(cols, n - r*cols);
+    const off = (cols-inRow)*(cw+gx)/2; // baris terakhir yang kurang diposisiin di tengah
+    list.push({x: mx + off + c*(cw+gx), y: top + r*(ch+gy), w: cw, h: ch});
+  }
+  return list;
+}
+function detectGridSlots(dataUrl, cb, wantCount){
+  const img = new Image();
+  img.onload = ()=>{
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if(!nw || !nh){ cb(null, 0, 0, null); return; }
+    const maxDim = 500;
+    const scale = Math.min(1, maxDim/Math.max(nw,nh));
+    const w = Math.max(1, Math.round(nw*scale));
+    const h = Math.max(1, Math.round(nh*scale));
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const octx = off.getContext('2d');
+    octx.drawImage(img, 0, 0, w, h);
+    let data;
+    try{ data = octx.getImageData(0,0,w,h).data; }
+    catch(e){ cb(autoGridSlots(nw,nh,wantCount), nw, nh, {mode:'auto'}); return; }
+
+    const px = w*h, inv = 1/scale;
+    const pad = Math.max(1, inv); // lebarin dikit biar nggak ada garis tipis di pinggir slot
+
+    function findBlobs(keyArr){
+      const visited = new Uint8Array(px), blobs = [], stack = [];
+      for(let y=0;y<h;y++){
+        for(let x=0;x<w;x++){
+          const st = y*w+x;
+          if(keyArr[st] < 0 || visited[st]) continue;
+          const k = keyArr[st];
+          let minX=x,maxX=x,minY=y,maxY=y,count=0;
+          stack.length = 0; stack.push(st); visited[st] = 1;
+          while(stack.length){
+            const cur = stack.pop();
+            const cx = cur % w, cy = (cur/w)|0;
+            count++;
+            if(cx<minX)minX=cx; if(cx>maxX)maxX=cx;
+            if(cy<minY)minY=cy; if(cy>maxY)maxY=cy;
+            if(cx>0){ const n=cur-1; if(keyArr[n]===k && !visited[n]){visited[n]=1; stack.push(n);} }
+            if(cx<w-1){ const n=cur+1; if(keyArr[n]===k && !visited[n]){visited[n]=1; stack.push(n);} }
+            if(cy>0){ const n=cur-w; if(keyArr[n]===k && !visited[n]){visited[n]=1; stack.push(n);} }
+            if(cy<h-1){ const n=cur+w; if(keyArr[n]===k && !visited[n]){visited[n]=1; stack.push(n);} }
+          }
+          blobs.push({minX,maxX,minY,maxY,count});
+        }
+      }
+      return blobs;
+    }
+    function isSlotLike(b){
+      const bw = b.maxX-b.minX+1, bh = b.maxY-b.minY+1;
+      const fill = b.count/(bw*bh), areaRatio = (bw*bh)/px;
+      return fill > 0.82 && areaRatio > 0.012 && areaRatio < 0.5 && bw > w*0.07 && bh > h*0.03;
+    }
+    function toSlots(blobs){
+      const list = blobs.map(c=>({
+        x: Math.max(0, c.minX*inv - pad/2), y: Math.max(0, c.minY*inv - pad/2),
+        w: (c.maxX-c.minX+1)*inv + pad, h: (c.maxY-c.minY+1)*inv + pad
+      }));
+      return orderSlotsReading(list, nh*0.05);
+    }
+
+    // --- strategi 1: lubang transparan / kotak putih solid ---
+    const key1 = new Int32Array(px), isTrans = new Uint8Array(px);
+    for(let i=0;i<px;i++){
+      const r=data[i*4], g=data[i*4+1], b=data[i*4+2], a=data[i*4+3];
+      const trans = a < 40;
+      isTrans[i] = trans ? 1 : 0;
+      key1[i] = (trans || (a>200 && r>=248 && g>=248 && b>=248)) ? 1 : -1;
+    }
+    let cand = findBlobs(key1).filter(isSlotLike);
+    if(cand.length >= 2){
+      let tc=0, all=0;
+      cand.forEach(b=>{
+        for(let y=b.minY;y<=b.maxY;y++) for(let x=b.minX;x<=b.maxX;x++){ all++; if(isTrans[y*w+x]) tc++; }
+      });
+      cb(toSlots(cand), nw, nh, {mode: tc/all > 0.5 ? 'transparent' : 'white', overlay: tc/all > 0.5});
+      return;
+    }
+
+    // --- strategi 2: kotak warna polos apa aja (krem, pink, abu, dll) ---
+    const key2 = new Int32Array(px);
+    for(let i=0;i<px;i++){
+      const a=data[i*4+3];
+      key2[i] = a > 200 ? ((data[i*4]>>4)<<8 | (data[i*4+1]>>4)<<4 | (data[i*4+2]>>4)) : -1;
+    }
+    cand = findBlobs(key2).filter(isSlotLike);
+    if(cand.length >= 2){
+      // slot di satu template biasanya ukurannya mirip → ambil kelompok ukuran yang paling banyak anggotanya
+      let best = [];
+      cand.forEach(c=>{
+        const cw = c.maxX-c.minX+1, ch = c.maxY-c.minY+1;
+        const grp = cand.filter(o=>{
+          const ow = o.maxX-o.minX+1, oh = o.maxY-o.minY+1;
+          return Math.abs(ow-cw)/cw < 0.25 && Math.abs(oh-ch)/ch < 0.25;
+        });
+        if(grp.length > best.length) best = grp;
+      });
+      if(best.length >= 2){
+        cb(toSlots(best), nw, nh, {mode:'flat', overlay:false});
+        return;
+      }
+    }
+
+    // --- strategi 3: bikin grid otomatis ---
+    cb(autoGridSlots(nw, nh, wantCount), nw, nh, {mode:'auto', overlay:false});
+  };
+  img.onerror = ()=> cb(null, 0, 0, null);
+  img.src = dataUrl;
+}
+
+document.getElementById('newsHeadlineInput').addEventListener('input', function(e){
+  newsHeadline = e.target.value.trim() || 'BREAKING NEWS!';
+  if(layoutStyle==='news' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('newsTaglineInput').addEventListener('input', function(e){
+  newsTagline = e.target.value.trim() || 'candid moments, captured live';
+  if(layoutStyle==='news' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('newsMastheadInput').addEventListener('input', function(e){
+  newsMasthead = e.target.value.trim() || 'Zendika';
+  if(layoutStyle==='news' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('squadTitleInput').addEventListener('input', function(e){
+  squadTitle = (e.target.value.trim() || 'SQUAD').toUpperCase();
+  if(layoutStyle==='squad' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('squadSubtitleInput').addEventListener('input', function(e){
+  squadSubtitle = (e.target.value.trim() || 'GOALS').toUpperCase();
+  if(layoutStyle==='squad' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('squadCaptionInput').addEventListener('input', function(e){
+  squadCaption = (e.target.value.trim() || 'AT WHEREVER WE ARE').toUpperCase();
+  if(layoutStyle==='squad' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('pixelQuestTitleInput').addEventListener('input', function(e){
+  pixelQuestTitle = e.target.value.trim() || 'QUEST LOG';
+  if(layoutStyle==='pixelquest' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('pixelQuestSubtitleInput').addEventListener('input', function(e){
+  pixelQuestSubtitle = e.target.value.trim() || 'LVL UP MOMENTS';
+  if(layoutStyle==='pixelquest' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('scrapGrungeTitleInput').addEventListener('input', function(e){
+  scrapGrungeTitle = e.target.value.trim() || 'GOOD TIMES ONLY';
+  if(layoutStyle==='scrapgrunge' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('scrapGrungeSubtitleInput').addEventListener('input', function(e){
+  scrapGrungeSubtitle = e.target.value.trim() || '* candid & unfiltered *';
+  if(layoutStyle==='scrapgrunge' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('megaGridTitleInput').addEventListener('input', function(e){
+  megaGridTitle = e.target.value.trim() || 'MEGA MOMENTS';
+  if(layoutStyle==='megagrid' && shots.every(s=>s)) composeStrip();
+});
+document.getElementById('megaGridSubtitleInput').addEventListener('input', function(e){
+  megaGridSubtitle = e.target.value.trim() || 'foto jadi satu kenangan';
+  if(layoutStyle==='megagrid' && shots.every(s=>s)) composeStrip();
+});
+function neededShotsFor(key, card){
+  if(key==='grid' && customGridSlots && customGridSlots.list.length) return Math.min(12, customGridSlots.list.length);
+  return (card && card.shotsNeeded) || 4;
+}
+document.getElementById('customDesignInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    customGridDesign = ev.target.result;
+    customGridSlots = null;
+    const statusEl = document.getElementById('gridDesignStatus');
+    statusEl.textContent = '⏳ lagi nyesuain grid ke template kamu...';
+    document.getElementById('manualSlotBtn').style.display = 'inline-block';
+    detectGridSlots(customGridDesign, (slots, nw, nh, meta)=>{
+      if(!slots || !slots.length){
+        customGridDesign = null;
+        statusEl.textContent = '⚠️ '+file.name+' — gambarnya nggak bisa dibaca, coba file lain ya.';
+        document.getElementById('manualSlotBtn').style.display = 'none';
+        return;
+      }
+      customGridSlots = { list: slots, naturalW: nw, naturalH: nh, meta: meta };
+      const n = slots.length;
+      if(meta && meta.mode === 'auto'){
+        statusEl.textContent = '✅ '+file.name+' — grid '+n+' foto dibikin otomatis ngikutin ukuran template. Kalau mau pas banget, klik "✏️ Tandain slot manual" (opsional).';
+      } else {
+        statusEl.textContent = '✅ '+file.name+' — '+n+' slot foto kedeteksi, fotonya otomatis nyatu sama grid! 🎉';
+      }
+      // pindah ke layout Kolase Grid otomatis & sesuaiin jumlah foto sama jumlah slot
+      if(layoutStyle !== 'grid'){
+        const card = document.querySelector('#lgTrack .lgCard[data-layout="grid"]');
+        chooseLayout(card, 'grid');
+      } else {
+        if(shots.every(s=>!s) && n !== shots.length) resizeShotsForLayout(Math.min(12, n));
+        if(shots.every(s=>s)) composeStrip();
+      }
+    }, shots.length);
+  };
+  reader.readAsDataURL(file);
+});
+function clearCustomDesign(){
+  customGridDesign = null;
+  customGridSlots = null;
+  document.getElementById('customDesignInput').value = '';
+  document.getElementById('gridDesignStatus').textContent = '';
+  document.getElementById('manualSlotBtn').style.display = 'none';
+  if(layoutStyle==='grid' && shots.every(s=>!s) && shots.length !== 4) resizeShotsForLayout(4);
+  if(shots.every(s=>s) && layoutStyle==='grid') composeStrip();
+}
+
+/* ============ EDITOR SLOT MANUAL ============
+   dipake kalo auto-deteksi kotak putih/transparan gagal (misal template-nya isi kotak
+   bukan warna polos, tapi pattern/gambar rame) — user gambar sendiri kotaknya di preview */
+function openSlotEditor(){
+  if(!customGridDesign){ return; }
+  const modal = document.getElementById('slotEditorModal');
+  const canvas = document.getElementById('slotEditorCanvas');
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  img.onload = ()=>{
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    // tampilin canvas di ukuran yg muat layar tapi tetep proporsional ke ukuran asli
+    const maxW = Math.min(window.innerWidth*0.9, 700);
+    const maxH = window.innerHeight*0.6;
+    const scale = Math.min(1, maxW/nw, maxH/nh);
+    canvas.width = Math.round(nw*scale);
+    canvas.height = Math.round(nh*scale);
+    // kalo sebelumnya udah pernah gambar slot manual buat gambar yg sama, lanjutin; kalo nggak, mulai kosong
+    const prevRects = (slotEditorState && slotEditorState.naturalW===nw && slotEditorState.naturalH===nh) ? slotEditorState.rects : [];
+    slotEditorState = { naturalW: nw, naturalH: nh, scale, rects: prevRects.slice(), img };
+    redrawSlotEditor();
+    modal.style.display = 'flex';
+  };
+  img.src = customGridDesign;
+}
+function closeSlotEditor(){
+  document.getElementById('slotEditorModal').style.display = 'none';
+}
+function redrawSlotEditor(extraRectCanvasSpace){
+  if(!slotEditorState) return;
+  const canvas = document.getElementById('slotEditorCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(slotEditorState.img, 0, 0, canvas.width, canvas.height);
+  const s = slotEditorState.scale;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#5eead4';
+  ctx.fillStyle = 'rgba(94,234,212,0.22)';
+  ctx.font = "bold 16px 'VT323', monospace";
+  slotEditorState.rects.forEach((r,i)=>{
+    const x=r.x*s, y=r.y*s, w=r.w*s, h=r.h*s;
+    ctx.fillRect(x,y,w,h);
+    ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle = '#241536';
+    ctx.fillText(String(i+1), x+6, y+18);
+    ctx.fillStyle = 'rgba(94,234,212,0.22)';
+  });
+  if(extraRectCanvasSpace){
+    ctx.strokeStyle = '#ff8fd0';
+    ctx.strokeRect(extraRectCanvasSpace.x, extraRectCanvasSpace.y, extraRectCanvasSpace.w, extraRectCanvasSpace.h);
+  }
+  document.getElementById('slotEditorCount').textContent = slotEditorState.rects.length + ' slot digambar';
+}
+function slotEditorPointerPos(e, canvas){
+  const rect = canvas.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+  const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+  // rect.width bisa beda dari canvas.width kalo di-scale css (max-width:100%), jadi ikut disesuaikan
+  const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+  return { x: cx*sx, y: cy*sy };
+}
+(function initSlotEditorCanvasEvents(){
+  const canvas = document.getElementById('slotEditorCanvas');
+  function down(e){
+    if(!slotEditorState) return;
+    e.preventDefault();
+    const p = slotEditorPointerPos(e, canvas);
+    slotEditorDrag = { startX: p.x, startY: p.y };
+  }
+  function move(e){
+    if(!slotEditorDrag || !slotEditorState) return;
+    e.preventDefault();
+    const p = slotEditorPointerPos(e, canvas);
+    const x = Math.min(p.x, slotEditorDrag.startX), y = Math.min(p.y, slotEditorDrag.startY);
+    const w = Math.abs(p.x - slotEditorDrag.startX), h = Math.abs(p.y - slotEditorDrag.startY);
+    redrawSlotEditor({x,y,w,h});
+  }
+  function up(e){
+    if(!slotEditorDrag || !slotEditorState) return;
+    e.preventDefault();
+    const p = slotEditorPointerPos(e, canvas);
+    const s = slotEditorState.scale;
+    const x = Math.min(p.x, slotEditorDrag.startX)/s, y = Math.min(p.y, slotEditorDrag.startY)/s;
+    const w = Math.abs(p.x - slotEditorDrag.startX)/s, h = Math.abs(p.y - slotEditorDrag.startY)/s;
+    slotEditorDrag = null;
+    // kotak kegeceilan (kurang dari ~10px di layar) dianggep klik doang, bukan gambar kotak — diabaikan
+    if(w*s > 10 && h*s > 10){
+      slotEditorState.rects.push({x,y,w,h});
+    }
+    redrawSlotEditor();
+  }
+  canvas.addEventListener('mousedown', down);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  canvas.addEventListener('touchstart', down, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', up, {passive:false});
+})();
+function undoLastSlot(){
+  if(!slotEditorState) return;
+  slotEditorState.rects.pop();
+  redrawSlotEditor();
+}
+function resetSlotEditor(){
+  if(!slotEditorState) return;
+  slotEditorState.rects = [];
+  redrawSlotEditor();
+}
+function saveManualSlots(){
+  if(!slotEditorState || slotEditorState.rects.length < 1){
+    document.getElementById('slotEditorCount').textContent = 'gambar minimal 1 kotak dulu ya';
+    return;
+  }
+  // urutin reading order: atas ke bawah, kiri ke kanan — biar foto ke-1,2,3.. nempel sesuai urutan wajar
+  const rowTol = slotEditorState.naturalH*0.04;
+  const rows = [];
+  slotEditorState.rects.forEach(r=>{
+    const cy = r.y + r.h/2;
+    let row = rows.find(row=>Math.abs(row.y-cy) < rowTol);
+    if(!row){ row = {y:cy, items:[]}; rows.push(row); }
+    row.items.push(r);
+  });
+  rows.sort((a,b)=>a.y-b.y);
+  const ordered = [];
+  rows.forEach(row=>{ row.items.sort((a,b)=>a.x-b.x); ordered.push(...row.items); });
+
+  customGridSlots = { list: ordered, naturalW: slotEditorState.naturalW, naturalH: slotEditorState.naturalH };
+  document.getElementById('gridDesignStatus').textContent = '✅ '+ordered.length+' slot manual disimpen — foto bakal ditempel persis sesuai kotak yg kamu gambar! 🎉';
+  closeSlotEditor();
+  if(shots.every(s=>s) && layoutStyle==='grid') composeStrip();
+}
+
+async function populateCamDevices(fromButton){
+  const sel = document.getElementById('camDeviceSelect');
+  if(!sel) return;
+  try{
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d=>d.kind==='videoinput');
+    const prevVal = sel.value;
+    sel.innerHTML = '<option value="">(default kamera laptop/HP)</option>';
+    cams.forEach((d,i)=>{
+      const opt = document.createElement('option');
+      opt.value = d.deviceId;
+      opt.textContent = d.label || ('Kamera '+(i+1)+' (buka kamera dulu buat liat namanya)');
+      sel.appendChild(opt);
+    });
+    if(prevVal) sel.value = prevVal;
+    if(fromButton) document.getElementById('pbStatus').textContent = cams.length
+      ? ('kedeteksi '+cams.length+' kamera, pilih dari daftar di atas ya')
+      : 'belum ada kamera kedeteksi, colok/nyalain dulu terus klik Cek Kamera lagi';
+  }catch(err){ /* enumerateDevices bisa gagal kalau belum ada izin, gapapa dilewat */ }
+}
+async function openCamera(){
+  const status = document.getElementById('pbStatus');
+  const sel = document.getElementById('camDeviceSelect');
+  const chosenId = sel ? sel.value : '';
+  try{
+    stopCamera();
+    const constraints = chosenId
+      ? {video:{deviceId:{exact:chosenId}, width:{ideal:1920}, frameRate:{ideal:30}}, audio:false}
+      : {video:{facingMode:facing, ...preferredCameraSize(), frameRate:{ideal:30}}, audio:false};
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+    document.getElementById('video').srcObject = stream;
+    document.getElementById('btnShot').disabled = false;
+    document.getElementById('btnSwitch').disabled = false;
+    document.getElementById('btnFlip').disabled = false;
+    applyFlip();
+    document.getElementById('fileFallback').style.display = 'none';
+    status.textContent = 'kamera nyala! klik "Jepret!" ya';
+    populateCamDevices();
+  }catch(err){
+    status.textContent = 'kamera nggak bisa diakses di browser ini 😅 — pakai tombol Upload Foto aja';
+    document.getElementById('fileFallback').style.display = 'block';
+  }
+}
+function stopCamera(){
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream = null; }
+}
+async function switchCamera(){
+  const sel = document.getElementById('camDeviceSelect');
+  if(sel) sel.value = '';
+  facing = facing==='user' ? 'environment' : 'user';
+  stopCamera();
+  await openCamera();
+}
+populateCamDevices();
+navigator.mediaDevices && navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', ()=>populateCamDevices());
+
+/* ---------------- KAMERA JARAK JAUH (LDR) via PeerJS ---------------- */
+let remotePeer = null;
+let remoteCall = null;
+let remoteRoomCode = null;
+let remoteStream = null;
+
+function toggleRemoteCamPanel(){
+  const panel = document.getElementById('remoteCamPanel');
+  const showing = panel.style.display !== 'none';
+  if(showing){ panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  if(!remotePeer) startRemoteCamHost();
+}
+
+function startRemoteCamHost(){
+  const status = document.getElementById('remoteCamStatus');
+  if(typeof Peer === 'undefined'){
+    status.textContent = 'gagal muat modul koneksi jarak jauh, cek internetnya terus buka ulang ya 😅';
+    return;
+  }
+  status.textContent = 'lagi nyiapin link...';
+  remoteRoomCode = Math.random().toString(36).slice(2,8);
+  remotePeer = new Peer('zendika-'+remoteRoomCode);
+  remotePeer.on('open', ()=>{
+    const link = location.href.split('?')[0].split('#')[0] + '?remotecam=' + remoteRoomCode;
+    document.getElementById('remoteCamLink').value = link;
+    document.getElementById('remoteCamLinkWrap').style.display = 'block';
+    status.textContent = 'link siap! kirim ke pasangan kamu ya:';
+    const qr = document.getElementById('remoteCamQR');
+    qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(link);
+    qr.style.display = 'inline-block';
+  });
+  remotePeer.on('call', call=>{
+    call.answer();
+    remoteCall = call;
+    status.textContent = 'lagi nyambungin ke kamera HP...';
+    call.on('stream', async remoteMediaStream=>{
+      remoteStream = remoteMediaStream;
+      const rv = document.getElementById('videoRemote');
+      rv.srcObject = remoteStream;
+      rv.style.display = 'block';
+      document.getElementById('btnFlipRemote').style.display = '';
+      applyFlip();
+      document.getElementById('camFrame').classList.add('dual');
+      if(!stream){
+        // biar bener-bener splitscreen, kamera laptop/HP sendiri ikut dibukain otomatis
+        await openCamera();
+      }
+      document.getElementById('btnShot').disabled = false;
+      document.getElementById('fileFallback').style.display = 'none';
+      document.getElementById('pbStatus').textContent = stream
+        ? '🔗 kamera HP jarak jauh kesambung! splitscreen kamu + pasangan udah aktif, klik "Jepret!" ya'
+        : '🔗 kamera HP jarak jauh kesambung, tapi kamera kamu sendiri gagal kebuka — klik "Buka Kamera" biar splitscreen-nya lengkap';
+      status.textContent = '✅ kesambung sama kamera HP pasangan kamu (splitscreen aktif)';
+    });
+    call.on('close', ()=>{
+      remoteStream = null;
+      const rv = document.getElementById('videoRemote');
+      rv.srcObject = null;
+      rv.style.display = 'none';
+      document.getElementById('btnFlipRemote').style.display = 'none';
+      document.getElementById('camFrame').classList.remove('dual');
+      syncCameraFormat();
+      status.textContent = 'koneksi kamera jarak jauh putus, suruh pasangan kamu buka lagi link-nya kalau mau nyambung ulang';
+    });
+  });
+  remotePeer.on('error', err=>{
+    status.textContent = 'error koneksi: '+err.type+' — coba klik "Matiin" terus buka lagi panelnya';
+  });
+}
+
+function stopRemoteCamHost(){
+  if(remoteCall){ try{ remoteCall.close(); }catch(e){} remoteCall = null; }
+  if(remotePeer){ try{ remotePeer.destroy(); }catch(e){} remotePeer = null; }
+  remoteStream = null;
+  const rv = document.getElementById('videoRemote');
+  rv.srcObject = null;
+  rv.style.display = 'none';
+  document.getElementById('btnFlipRemote').style.display = 'none';
+  document.getElementById('camFrame').classList.remove('dual');
+      syncCameraFormat();
+  document.getElementById('remoteCamPanel').style.display = 'none';
+  document.getElementById('remoteCamLinkWrap').style.display = 'none';
+  document.getElementById('remoteCamQR').style.display = 'none';
+  document.getElementById('remoteCamStatus').textContent = '';
+}
+
+function copyRemoteCamLink(){
+  const inp = document.getElementById('remoteCamLink');
+  inp.select();
+  inp.setSelectionRange(0, 99999);
+  try{
+    navigator.clipboard.writeText(inp.value);
+    document.getElementById('remoteCamStatus').textContent = '✅ link kesalin, langsung kirim ke pasangan kamu ya';
+  }catch(e){
+    try{ document.execCommand('copy'); }catch(e2){}
+  }
+}
+
+/* --- Sisi pengirim: dibuka pasangan yang jauh lewat link ?remotecam=KODE --- */
+let senderStream = null;
+let senderFacing = 'user';
+let senderPeer = null;
+let senderCall = null;
+let senderRoomCode = null;
+
+(function checkRemoteSenderMode(){
+  const params = new URLSearchParams(location.search);
+  const code = params.get('remotecam');
+  if(code){
+    senderRoomCode = code;
+    document.getElementById('boot').style.display = 'none';
+    document.getElementById('desktop').style.display = 'none';
+    document.getElementById('taskbar').style.display = 'none';
+    document.getElementById('remoteSenderScreen').style.display = 'flex';
+  }
+})();
+
+async function startRemoteSend(){
+  const status = document.getElementById('senderStatus');
+  senderRetryCount = 0;
+  try{
+    if(senderStream) senderStream.getTracks().forEach(t=>t.stop());
+    senderStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:senderFacing, ...preferredCameraSize(), frameRate:{ideal:30}}, audio:false});
+    document.getElementById('senderPreview').srcObject = senderStream;
+    if(typeof Peer === 'undefined'){ status.textContent = 'gagal muat modul koneksi, cek internetnya ya 😅'; return; }
+    if(senderCall){ try{ senderCall.close(); }catch(e){} senderCall = null; }
+    if(!senderPeer){
+      senderPeer = new Peer();
+      senderPeer.on('open', ()=>{
+        document.getElementById('senderStartBtn').textContent = '🔄 Sambungin Ulang';
+        callHostWithStream();
+      });
+      senderPeer.on('error', err=>{
+        if(err.type === 'peer-unavailable'){ retrySenderCall(); }
+        else { status.textContent = 'error: '+err.type+' — coba refresh halamannya'; }
+      });
+    } else {
+      callHostWithStream();
+    }
+  }catch(err){
+    status.textContent = 'gagal buka kamera HP 😅 — kasih izin kamera dulu ya di pop-up browser, atau coba browser lain';
+  }
+}
+let senderRetryCount = 0;
+function callHostWithStream(){
+  const status = document.getElementById('senderStatus');
+  status.textContent = 'nyambungin ke pasangan kamu...';
+  senderCall = senderPeer.call('zendika-'+senderRoomCode, senderStream);
+  senderCall.on('close', ()=>{ status.textContent = 'koneksi kepupus, tekan "Mulai Kirim Kamera" lagi buat nyambung ulang'; });
+  senderCall.on('error', ()=>{ retrySenderCall(); });
+  senderCall.on('stream', ()=>{ senderRetryCount = 0; });
+  status.textContent = '✅ kamera kekirim! biarin tab ini kebuka terus selama motoin';
+  // PeerJS nganggep 'peer-unavailable' itu error di level koneksi peer, bukan di call,
+  // makanya dipantau juga lewat senderPeer.on('error') di startRemoteSend()
+}
+function retrySenderCall(){
+  const status = document.getElementById('senderStatus');
+  if(senderRetryCount >= 5){
+    status.textContent = 'gagal nyambung ke pasangan kamu 😅 — pastiin dia masih buka panel "Kamera Jarak Jauh" & tab-nya kebuka, terus minta link BARU (link lama otomatis kadaluarsa)';
+    senderRetryCount = 0;
+    return;
+  }
+  senderRetryCount++;
+  status.textContent = 'belum nyambung, nyoba lagi... ('+senderRetryCount+'/5)';
+  setTimeout(()=>{ if(senderPeer && !senderPeer.destroyed) callHostWithStream(); }, 2500);
+}
+function switchSenderCam(){
+  senderFacing = senderFacing==='user' ? 'environment' : 'user';
+  if(senderStream) startRemoteSend();
+}
+let uploadTargetIndex = null;
+document.getElementById('fileInput').onchange = handleFileUpload;
+function handleFileUpload(e){
+  const files = Array.from(e.target.files || []);
+  if(!files.length) return;
+  let i = 0;
+  function processNext(){
+    if(i >= files.length){
+      e.target.value = ''; // reset biar bisa pilih file yang sama lagi nanti
+      return;
+    }
+    const file = files[i]; i++;
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      const idx = shots.findIndex(s=>!s);
+      if(idx === -1){
+        // semua slot udah penuh, sisa file yang dipilih dilewatin aja
+        URL.revokeObjectURL(objectUrl);
+        processNext();
+        return;
+      }
+      const c = document.getElementById('captureCanvas');
+      const scale = Math.min(1, 1920/Math.max(img.naturalWidth, img.naturalHeight));
+      c.width = Math.max(1, Math.round(img.naturalWidth*scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight*scale));
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      drawContainedFrame(ctx, img, 0, 0, c.width, c.height);
+      shots[idx] = c.toDataURL('image/png');
+      shotAspects.set(shots[idx], c.width/c.height);
+      renderThumbs();
+      addToGallery(shots[idx]);
+      document.getElementById('pbStatus').textContent = 'foto ke-'+(idx+1)+' masuk lewat upload 📥';
+      checkComplete();
+      URL.revokeObjectURL(objectUrl);
+      processNext();
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(objectUrl); processNext(); };
+    img.src = objectUrl;
+  }
+  processNext();
+}
+
+let shotLiveClips = [null,null,null,null];
+
+/* Preserve the entire source frame inside each panel, without stretching; flip only when the preview is flipped. */
+function drawContainedFrame(ctx, source, x, y, w, h){
+  const sw = source.videoWidth || source.naturalWidth || source.width;
+  const sh = source.videoHeight || source.naturalHeight || source.height;
+  if(!sw || !sh) return;
+  const scale = Math.min(w/sw, h/sh);
+  const dw = sw*scale, dh = sh*scale;
+  // hasil jepretan ngikutin preview: kalau video lagi di-flip, canvas ikut di-flip
+  const flipped = source.classList && source.classList.contains('flipped');
+  if(flipped){
+    ctx.save();
+    ctx.translate(2*x+w, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(source, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.drawImage(source, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+  }
+}
+// Use actual decoded camera dimensions, including orientation changes and DSLR formats.
+const shotAspects = new Map();
+function preferredCameraSize(){
+  const portrait = devicePhotoAspect() < 1;
+  return {width:{ideal:portrait ? 1440 : 1920}, height:{ideal:portrait ? 1920 : 1440}};
+}
+function devicePhotoAspect(){
+  return window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches ? 3/4 : 4/3;
+}
+function sourceAspect(video){
+  return video.videoWidth && video.videoHeight ? video.videoWidth/video.videoHeight : devicePhotoAspect();
+}
+function cameraGeometry(){
+  const local = document.getElementById('video');
+  const remote = document.getElementById('videoRemote');
+  const dual = !!(stream && remoteStream);
+  const stacked = dual && window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+  const a = sourceAspect(stream ? local : remote);
+  const b = sourceAspect(remote);
+  return {dual, stacked, aspect:dual ? (stacked ? 1/(1/a+1/b) : a+b) : a, a, b};
+}
+function syncCameraFormat(){
+  const g = cameraGeometry();
+  const frame = document.getElementById('camFrame');
+  frame.style.setProperty('--camera-aspect', String(g.aspect));
+  frame.classList.toggle('dual', g.dual);
+  frame.classList.toggle('stacked', g.stacked);
+  const videos = frame.querySelectorAll('video');
+  if(g.dual){
+    videos[0].style.flexGrow = g.stacked ? 1/g.a : g.a;
+    videos[1].style.flexGrow = g.stacked ? 1/g.b : g.b;
+  } else videos.forEach(v=>v.style.flexGrow = '1');
+  const sender = document.getElementById('senderPreview');
+  sender.style.aspectRatio = String(sourceAspect(sender));
+}
+['video', 'videoRemote', 'senderPreview'].forEach(id=>{
+  const v = document.getElementById(id);
+  v.addEventListener('loadedmetadata', syncCameraFormat);
+  v.addEventListener('resize', syncCameraFormat);
+});
+window.addEventListener('resize', syncCameraFormat);
+function photoAspect(){
+  const first = shots.find(src=>src && shotAspects.has(src));
+  return first ? shotAspects.get(first) : devicePhotoAspect();
+}
+function captureFrameToCanvas(c, live = false){
+  syncCameraFormat();
+  const g = cameraGeometry();
+  const limit = live ? 1280 : 1920;
+  // A clip keeps its initial dimensions if the phone rotates during recording.
+  const width = live && c.dataset.recording ? c.width : Math.round(limit*Math.min(1,g.aspect));
+  const height = live && c.dataset.recording ? c.height : Math.round(limit/Math.max(1,g.aspect));
+  if(c.width !== width || c.height !== height){ c.width = width; c.height = height; }
+  if(live) c.dataset.recording = 'true';
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, width, height);
+  const localVideo = document.getElementById('video');
+  const remoteVideo = document.getElementById('videoRemote');
+  if(g.dual){
+    if(g.stacked){
+      const split = height*(1/g.a)/(1/g.a+1/g.b);
+      drawContainedFrame(ctx, localVideo, 0, 0, width, split);
+      drawContainedFrame(ctx, remoteVideo, 0, split, width, height-split);
+    } else {
+      const split = width*g.a/(g.a+g.b);
+      drawContainedFrame(ctx, localVideo, 0, 0, split, height);
+      drawContainedFrame(ctx, remoteVideo, split, 0, width-split, height);
+    }
+  } else {
+    drawContainedFrame(ctx, remoteStream ? remoteVideo : localVideo, 0, 0, width, height);
+  }
+}
+function cameraFramesReady(){
+  return (!stream || document.getElementById('video').readyState >= 2) &&
+    (!remoteStream || document.getElementById('videoRemote').readyState >= 2) &&
+    !!(stream || remoteStream);
+}
+
+/* timer jepret — bisa diatur bebas (0 = langsung jepret, maksimal 120 detik) */
+let timerSeconds = 3;
+let shotCountdown = null;
+function clampTimer(v){
+  let n = parseInt(v, 10);
+  if(isNaN(n)) return null;
+  return Math.max(0, Math.min(120, n));
+}
+function refreshTimerPresets(){
+  document.querySelectorAll('#timerRow .timerPreset').forEach(b=>{
+    b.classList.toggle('sel', parseInt(b.dataset.sec,10) === timerSeconds);
+  });
+}
+function onTimerTyping(inp){
+  // pas lagi ngetik: cukup simpan angkanya, jangan diutak-atik dulu isi kolomnya
+  const n = clampTimer(inp.value);
+  if(n !== null){ timerSeconds = n; refreshTimerPresets(); }
+}
+function setTimerSeconds(v){
+  const n = clampTimer(v);
+  timerSeconds = (n === null) ? timerSeconds : n;
+  const inp = document.getElementById('timerInput');
+  if(inp) inp.value = timerSeconds;
+  refreshTimerPresets();
+  document.getElementById('pbStatus').textContent = timerSeconds === 0
+    ? 'timer: langsung jepret tanpa hitung mundur'
+    : 'timer jepret diatur ke ' + timerSeconds + ' detik';
+}
+function stopShotCountdown(){
+  if(shotCountdown){ clearInterval(shotCountdown); shotCountdown = null; }
+  const ov = document.getElementById('countdownOverlay');
+  if(ov) ov.style.display = 'none';
+  const btn = document.getElementById('btnShot');
+  if(btn) btn.textContent = '📸 Jepret!';
+}
+
+function takeShot(){
+  const btn = document.getElementById('btnShot');
+  const status = document.getElementById('pbStatus');
+  // kalau lagi hitung mundur, tombolnya berubah jadi "Batal"
+  if(shotCountdown){
+    stopShotCountdown();
+    status.textContent = 'oke, jepretan dibatalin';
+    return;
+  }
+  const idx = shots.findIndex(s=>!s);
+  const target = idx===-1 ? 0 : idx;
+  const typed = clampTimer(document.getElementById('timerInput').value);
+  if(typed !== null) timerSeconds = typed;
+  let count = timerSeconds;
+
+  function doCapture(){
+    const c = document.getElementById('captureCanvas');
+    if(!cameraFramesReady()){
+      status.textContent = 'Tunggu sampai gambar dari semua kamera tampil, lalu jepret lagi.';
+      btn.disabled = false;
+      return;
+    }
+    captureFrameToCanvas(c);
+    shots[target] = c.toDataURL('image/png');
+    shotAspects.set(shots[target], c.width/c.height);
+    renderThumbs();
+    addToGallery(shots[target]);
+    recordLiveClip(target);
+    btn.disabled = false;
+    status.textContent = 'foto ke-'+(target+1)+' beres! ambil lagi atau klik thumbnail buat retake';
+    checkComplete();
+  }
+
+  if(count <= 0){
+    doCapture();
+    return;
+  }
+
+  const ov = document.getElementById('countdownOverlay');
+  btn.textContent = '✖ Batal';
+  ov.textContent = count; ov.style.display = 'flex';
+  status.textContent = 'siap-siap... ' + count;
+  shotCountdown = setInterval(()=>{
+    count--;
+    if(count > 0){
+      ov.textContent = count;
+      status.textContent = 'siap-siap... ' + count;
+    } else {
+      stopShotCountdown();
+      status.textContent = '📸 JEPRET!';
+      doCapture();
+    }
+  }, 1000);
+}
+
+/* rekam klip singkat pas & abis jepretan buat bonus Live Photo — pakai canvas biar splitscreen ikut kerekam juga */
+function recordLiveClip(target){
+  try{
+    if((!stream && !remoteStream) || !window.MediaRecorder) return;
+    const liveCanvas = document.createElement('canvas');
+    captureFrameToCanvas(liveCanvas, true);
+    const cStream = liveCanvas.captureStream ? liveCanvas.captureStream(25) : null;
+    if(!cStream) return;
+    let opts = {mimeType:'video/webm;codecs=vp9'};
+    if(!MediaRecorder.isTypeSupported(opts.mimeType)) opts = {mimeType:'video/webm'};
+    if(!MediaRecorder.isTypeSupported(opts.mimeType)) return;
+    const rec = new MediaRecorder(cStream, {...opts, videoBitsPerSecond:6000000});
+    const chunks = [];
+    let drawHandle;
+    function drawLoop(){
+      captureFrameToCanvas(liveCanvas, true);
+      drawHandle = requestAnimationFrame(drawLoop);
+    }
+    rec.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+    rec.onstop = ()=>{
+      cancelAnimationFrame(drawHandle);
+      cStream.getTracks().forEach(track=>track.stop());
+      if(shotLiveClips[target]) URL.revokeObjectURL(shotLiveClips[target]);
+      const blob = new Blob(chunks, {type:'video/webm'});
+      shotLiveClips[target] = URL.createObjectURL(blob);
+      renderLiveBonus();
+    };
+    drawLoop();
+    rec.start();
+    setTimeout(()=>{ try{ if(rec.state !== 'inactive') rec.stop(); }catch(e){} }, 1400);
+  }catch(err){ /* kalau nggak kesupport browsernya, tetep lanjut foto biasa aja */ }
+}
+
+function toggleReorderMode(){
+  reorderMode = !reorderMode;
+  reorderPick = null;
+  const btn = document.getElementById('btnReorder');
+  btn.textContent = reorderMode ? '✅ Selesai Atur Urutan' : '🔀 Atur Urutan Foto';
+  document.getElementById('pbStatus').textContent = reorderMode
+    ? 'mode atur urutan aktif: tap 2 foto buat saling tuker posisi'
+    : 'oke, mode atur urutan dimatiin lagi';
+  renderThumbs();
+}
+
+function renderThumbs(){
+  document.querySelectorAll('.thumb').forEach((t,i)=>{
+    t.innerHTML = shots[i] ? '<img src="'+shots[i]+'">' : '?';
+    t.style.outline = (reorderMode && reorderPick===i) ? '3px solid #ffb6d9' : 'none';
+    t.onclick = ()=>{
+      if(reorderMode){
+        if(!shots[i]) return; // slot kosong nggak bisa ditukar
+        if(reorderPick===null){
+          reorderPick = i;
+        } else if(reorderPick===i){
+          reorderPick = null;
+        } else {
+          const j = reorderPick;
+          [shots[i], shots[j]] = [shots[j], shots[i]];
+          [shotLiveClips[i], shotLiveClips[j]] = [shotLiveClips[j], shotLiveClips[i]];
+          reorderPick = null;
+          document.getElementById('pbStatus').textContent = 'posisi foto ke-'+(i+1)+' & ke-'+(j+1)+' ditukar 🔀';
+          if(shots.every(s=>s)) composeStrip();
+          renderLiveBonus();
+        }
+        renderThumbs();
+        return;
+      }
+      if(shots[i]){
+        // foto yang di-ulang dihapus juga dari galeri berjalan, animasinya restart dari awal
+        const galIdx = galleryStrips.indexOf(shots[i]);
+        if(galIdx !== -1){ galleryStrips.splice(galIdx, 1); renderMarquee(); }
+      }
+      shots[i] = null;
+      if(shotLiveClips[i]){ URL.revokeObjectURL(shotLiveClips[i]); shotLiveClips[i] = null; }
+      renderThumbs();
+      document.getElementById('stripPreview').style.display='none';
+      renderLiveBonus();
+      document.getElementById('pbStatus').textContent='oke, jepret ulang foto ke-'+(i+1);
+    };
+  });
+}
+function checkComplete(){
+  if(shots.every(s=>s)){
+    composeStrip();
+    renderLiveBonus();
+  }
+}
+function renderLiveBonus(){
+  const wrap = document.getElementById('liveBonus');
+  const grid = document.getElementById('liveGrid');
+  const hasClip = shotLiveClips.some(c=>c);
+  if(!shots.every(s=>s) || !hasClip){ wrap.style.display = 'none'; stopLiveCombo(); return; }
+  grid.innerHTML = '';
+  shots.forEach((src,i)=>{
+    const item = document.createElement('div');
+    item.className = 'liveItem';
+    if(shotLiveClips[i]){
+      item.innerHTML = '<video src="'+shotLiveClips[i]+'" autoplay muted loop playsinline></video><span class="liveBadge">LIVE</span><button class="liveDlBtn" onclick="downloadLiveClip('+i+')" title="Simpan klip ini">💾</button>';
+    } else if(src){
+      item.innerHTML = '<img src="'+src+'"><span class="liveBadge">FOTO</span>';
+    }
+    grid.appendChild(item);
+  });
+  wrap.style.display = 'block';
+  setupLiveComboPlayback();
+}
+function downloadLiveClip(i){
+  if(!shotLiveClips[i]) return;
+  const a = document.createElement('a');
+  a.href = shotLiveClips[i];
+  a.download = 'zendika-livephoto-'+(i+1)+'.webm';
+  a.click();
+}
+
+/* ---------------- LIVE PHOTO GABUNGAN (4 momen diputer bareng jadi satu) ---------------- */
+let liveComboVideos = [null,null,null,null,null,null];
+let liveComboRAF = null;
+
+function stopLiveCombo(){
+  if(liveComboRAF){ cancelAnimationFrame(liveComboRAF); liveComboRAF = null; }
+  liveComboVideos.forEach(v=>{ if(v && v.tagName==='VIDEO'){ v.pause(); v.src=''; } });
+  liveComboVideos = shots.map(()=>null);
+}
+
+function setupLiveComboPlayback(){
+  stopLiveCombo();
+  const canvas = document.getElementById('liveComboCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const n = shots.length;
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n/cols);
+  const cell = 160;
+  canvas.width = cell*cols; canvas.height = cell*rows;
+
+  for(let i=0;i<n;i++){
+    if(shotLiveClips[i]){
+      const v = document.createElement('video');
+      v.src = shotLiveClips[i];
+      v.muted = true; v.loop = true; v.playsInline = true;
+      v.play().catch(()=>{});
+      liveComboVideos[i] = v;
+    } else if(shots[i]){
+      const img = new Image();
+      img.src = shots[i];
+      liveComboVideos[i] = img;
+    }
+  }
+
+  const positions = [];
+  for(let i=0;i<n;i++) positions.push([(i%cols)*cell, Math.floor(i/cols)*cell]);
+  function draw(){
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    for(let i=0;i<n;i++){
+      const src = liveComboVideos[i];
+      const [x,y] = positions[i];
+      if(src){
+        const isVideo = src.tagName === 'VIDEO';
+        const ready = isVideo ? src.readyState >= 2 : src.complete;
+        if(ready){
+          try{ drawContainedFrame(ctx, src, x, y, cell, cell); }catch(e){}
+        }
+      }
+      ctx.strokeStyle = '#ffb6d9'; ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, cell, cell);
+    }
+    ctx.fillStyle = 'rgba(36,21,54,0.75)';
+    ctx.fillRect(0, canvas.height-22, canvas.width, 22);
+    ctx.fillStyle = '#fff6fb';
+    ctx.font = "10px 'Press Start 2P', monospace";
+    ctx.textAlign = 'center';
+    ctx.fillText('Zendika Live', canvas.width/2, canvas.height-7);
+    ctx.textAlign = 'left';
+    liveComboRAF = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function recordLiveCombo(){
+  const canvas = document.getElementById('liveComboCanvas');
+  const status = document.getElementById('liveComboStatus');
+  if(!canvas.captureStream || !window.MediaRecorder){
+    status.textContent = 'browser ini belum dukung rekam video gabungan 😅, tapi preview-nya tetep bisa diliat kok';
+    return;
+  }
+  try{
+    const comboStream = canvas.captureStream(30);
+    let opts = {mimeType:'video/webm;codecs=vp9'};
+    if(!MediaRecorder.isTypeSupported(opts.mimeType)) opts = {mimeType:'video/webm'};
+    const rec = new MediaRecorder(comboStream, opts);
+    const chunks = [];
+    rec.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
+    rec.onstop = ()=>{
+      const blob = new Blob(chunks, {type:'video/webm'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'zendika-livephoto-gabungan.webm';
+      a.click();
+      status.textContent = '✅ video gabungan udah kesimpen!';
+    };
+    status.textContent = 'lagi ngerekam video gabungan... tunggu 3 detik ya';
+    rec.start();
+    setTimeout(()=>{ try{ if(rec.state !== 'inactive') rec.stop(); }catch(e){} }, 3000);
+  }catch(err){
+    status.textContent = 'gagal ngerekam video gabungan 😅';
+  }
+}
+function composeStrip(){
+  if(editMode) exitEditMode();
+  if(layoutStyle === 'single') composeStripColumns(1);
+  else if(layoutStyle === 'grid') composeGridCollage();
+  else if(layoutStyle === 'scrap') composeAestheticCollage();
+  else if(layoutStyle === 'manga') composeMangaPanel();
+  else if(layoutStyle === 'vintage') composeVintageStrip();
+  else if(layoutStyle === 'news') composeNewsEdition();
+  else if(layoutStyle === 'wall') composePolaroidWall();
+  else if(layoutStyle === 'stickerbomb') composeStickerBombGrid();
+  else if(layoutStyle === 'squad') composeSquadGoals();
+  else if(layoutStyle === 'pixelquest') composePixelQuest();
+  else if(layoutStyle === 'scrapgrunge') composeScrapGrunge();
+  else if(layoutStyle === 'megagrid') composeMegaGrid();
+  else if(layoutStyle === 'halloween') composeHalloweenBooth();
+  else composeStripColumns(2);
+}
+
+/* panel karakter serem: latar kuning, jubah gelap, kepala serigala, rantai, teks vertikal */
+function drawSpookyPanel(ctx, x, y, w, h){
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+
+  ctx.fillStyle = '#f4d312';
+  ctx.fillRect(x, y, w, h);
+
+  ctx.strokeStyle = '#7a1010'; ctx.lineWidth = 6;
+  ctx.strokeRect(x+3, y+3, w-6, h-6);
+
+  const cx = x + w/2;
+  const headY = y + h*0.14;
+
+  ctx.fillStyle = '#241536';
+  ctx.beginPath();
+  ctx.moveTo(x+8, y+h*0.30);
+  ctx.lineTo(x+w-8, y+h*0.26);
+  ctx.lineTo(x+w-4, y+h);
+  ctx.lineTo(x+4, y+h);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#7a1010'; ctx.lineWidth = 5;
+  ctx.stroke();
+
+  ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 3;
+  for(let i=0;i<7;i++){
+    ctx.beginPath();
+    ctx.arc(x+w*0.32+i*3, y+h*0.40+i*8, 6, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#8a8a9c';
+  ctx.beginPath();
+  ctx.ellipse(cx, headY, w*0.30, h*0.075, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx-w*0.24, headY-h*0.01);
+  ctx.lineTo(cx-w*0.34, headY-h*0.10);
+  ctx.lineTo(cx-w*0.08, headY-h*0.03);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx+w*0.24, headY-h*0.01);
+  ctx.lineTo(cx+w*0.34, headY-h*0.10);
+  ctx.lineTo(cx+w*0.08, headY-h*0.03);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#6d6d80';
+  ctx.beginPath();
+  ctx.moveTo(cx-w*0.10, headY+h*0.02);
+  ctx.lineTo(cx+w*0.10, headY+h*0.02);
+  ctx.lineTo(cx, headY+h*0.09);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#c81e1e';
+  ctx.beginPath(); ctx.arc(cx-w*0.09, headY, 3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx+w*0.09, headY, 3, 0, Math.PI*2); ctx.fill();
+
+  ctx.save();
+  ctx.translate(cx, y+h*0.62);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = '#7a1010';
+  ctx.font = "bold 12px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('SPOOKY', 0, 0);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(cx, y+h*0.90);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = '#7a1010';
+  ctx.font = "bold 9px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('STRANGER', 0, 0);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/* classic photobooth strip(s) - numCols=1 (satu strip) or 2 (dua strip, seperti aslinya) */
+function composeStripColumns(numCols){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const colors = frameColors[frameStyle] || frameColors.manis;
+
+  const holeW = 20, colW = 190, gap = 4, topPad = 14, footH = 34;
+  const frameH = Math.round(colW / photoAspect());
+  const total = shots.length;
+  const isSpooky = frameStyle === 'spooky';
+  const charW = isSpooky ? 110 : 0;
+
+  const colX = [];
+  for(let i=0;i<numCols;i++) colX.push(holeW + i*(colW+holeW));
+  const W = holeW*(numCols+1) + colW*numCols + charW;
+  const H = topPad + total*(frameH+gap) + footH;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  ctx.fillStyle = colors.bg;
+  ctx.fillRect(0,0,W,H);
+
+  function drawColumnStatic(cx){
+    for(let i=0;i<total;i++){
+      const y = topPad + i*(frameH+gap);
+      ctx.fillStyle = '#d9d3e0';
+      ctx.fillRect(cx, y, colW, frameH);
+    }
+    const footY = topPad + total*(frameH+gap);
+    ctx.fillStyle = colors.border;
+    ctx.fillRect(cx, footY, colW, footH);
+    ctx.fillStyle = colors.accent;
+    ctx.fillRect(cx+8, footY+9, 16, 16);
+    ctx.fillStyle = colors.border;
+    ctx.fillRect(cx+8, footY+9, 8, 8);
+    ctx.fillRect(cx+16, footY+17, 8, 8);
+    ctx.fillStyle = '#fff6fb';
+    ctx.font = "13px 'VT323', monospace";
+    ctx.fillText('Zendika', cx+30, footY+22);
+  }
+  function drawSprocketCol(hx){
+    ctx.fillStyle = colors.border;
+    ctx.fillRect(hx, 0, holeW, H);
+    const spacing = 24, r = 6;
+    for(let y=16; y<H; y+=spacing){
+      ctx.fillStyle = colors.bg;
+      ctx.beginPath(); ctx.arc(hx+holeW/2, y, r, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  const sprocketXs = [];
+  for(let i=0;i<=numCols;i++) sprocketXs.push(i*(colW+holeW));
+  sprocketXs.forEach(drawSprocketCol);
+  colX.forEach(drawColumnStatic);
+
+  if(isSpooky) drawSpookyPanel(ctx, W-charW, 0, charW, H);
+
+  function paintPhotosInColumn(cx){
+    shots.forEach((src,i)=>{
+      const y = topPad + i*(frameH+gap);
+      if(!src) return;
+      const img = new Image();
+      img.onload = ()=>{
+        ctx.filter = getFilterCSS(photoFilter);
+        drawCoverFit(ctx, img, cx, y, colW, frameH);
+        ctx.filter = 'none';
+        ctx.strokeStyle = colors.border; ctx.lineWidth = 2;
+        ctx.strokeRect(cx, y, colW, frameH);
+      };
+      img.src = src;
+    });
+  }
+  colX.forEach(paintPhotosInColumn);
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* kolase grid 2 kolom, kartu foto agak miring di atas gradasi warna Zendika */
+/* Fit the complete photo inside the grid slot, preserving its proportions. */
+function drawCoverFit(ctx, img, dx, dy, dw, dh){
+  ctx.save();
+  ctx.fillStyle = '#111';
+  ctx.fillRect(dx, dy, dw, dh);
+  ctx.filter = getFilterCSS(photoFilter);
+  drawContainedFrame(ctx, img, dx, dy, dw, dh);
+  ctx.restore();
+}
+
+/* nempel foto persis di slot template (otomatis kedeteksi / dibikin otomatis).
+   foto di-cover (nutup penuh slot, nggak ada pinggiran hitam) biar nyatu sama grid;
+   kalo template punya lubang transparan, template ditaruh DI ATAS foto biar bingkainya rapi */
+function loadImgAsync(src){
+  return new Promise(res=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = ()=>res(null); i.src = src; });
+}
+function drawCoverFill(ctx, img, dx, dy, dw, dh){
+  const sw = img.naturalWidth, sh = img.naturalHeight;
+  if(!sw || !sh) return;
+  const sc = Math.max(dw/sw, dh/sh);
+  const cw = dw/sc, ch = dh/sc;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+  ctx.filter = getFilterCSS(photoFilter);
+  ctx.drawImage(img, (sw-cw)/2, (sh-ch)/2, cw, ch, dx, dy, dw, dh);
+  ctx.restore();
+}
+function composeCustomGridWithSlots(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const { list: slots, naturalW, naturalH, meta } = customGridSlots;
+  const validShots = shots.filter(s=>s);
+  // kalo slot LEBIH BANYAK dari foto, foto di-looping biar semua slot keisi
+  Promise.all([
+    loadImgAsync(customGridDesign),
+    ...slots.map((_,i)=> validShots.length ? loadImgAsync(validShots[i % validShots.length]) : Promise.resolve(null))
+  ]).then(([bg, ...imgs])=>{
+    if(!bg) return;
+    const maxDim = 3000; // biar canvas gak kegedean kalau template aslinya udah gede banget
+    const S = Math.min(HQ_OUTPUT_SCALE, maxDim/Math.max(naturalW, naturalH, 1));
+    canvas.width = Math.round(naturalW*S);
+    canvas.height = Math.round(naturalH*S);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.scale(S,S);
+    const drawPhotos = ()=> slots.forEach((sl,i)=>{ if(imgs[i]) drawCoverFill(ctx, imgs[i], sl.x, sl.y, sl.w, sl.h); });
+    if(meta && meta.overlay){
+      drawPhotos();
+      ctx.drawImage(bg, 0, 0, naturalW, naturalH);
+    } else {
+      ctx.drawImage(bg, 0, 0, naturalW, naturalH);
+      drawPhotos();
+    }
+    document.getElementById('stripPreview').style.display = 'flex';
+  });
+}
+
+function composeGridCollage(){
+  if(customGridDesign && customGridSlots){
+    composeCustomGridWithSlots();
+    return;
+  }
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const colors = frameColors[frameStyle] || frameColors.manis;
+  const total = shots.length;
+
+  const cols = 2, cellW = 220, cellH = Math.round(200 / photoAspect()) + 40, gapX = 18, gapY = 18;
+  const rows = Math.ceil(total/cols);
+  const padX = 30, topPad = 70, footH = 50;
+  const W = padX*2 + cellW*cols + gapX*(cols-1);
+  const H = topPad + cellH*rows + gapY*(rows-1) + footH;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  function drawGridForegroundAndPhotos(){
+    ctx.fillStyle = '#fff6fb';
+    ctx.font = "15px 'Press Start 2P', monospace";
+    ctx.textAlign = 'center';
+    ctx.fillText('\ud83c\udf6c Zendika Photobooth', W/2, 40);
+    ctx.textAlign = 'left';
+
+    shots.forEach((src,i)=>{
+      if(!src) return;
+      const col = i % cols, row = Math.floor(i/cols);
+      const x = padX + col*(cellW+gapX);
+      const y = topPad + row*(cellH+gapY);
+      const rot = (i%2===0 ? -1 : 1) * (2 + i);
+      const img = new Image();
+      img.onload = ()=>{
+        ctx.save();
+        ctx.translate(x+cellW/2, y+cellH/2);
+        ctx.rotate(rot*Math.PI/180);
+        ctx.fillStyle = 'rgba(36,21,54,0.35)';
+        ctx.fillRect(-cellW/2+6, -cellH/2+8, cellW, cellH);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-cellW/2, -cellH/2, cellW, cellH);
+        const pad = 10;
+        ctx.filter = getFilterCSS(photoFilter);
+        drawCoverFit(ctx, img, -cellW/2+pad, -cellH/2+pad, cellW-pad*2, cellH-pad*2-20);
+        ctx.filter = 'none';
+        ctx.restore();
+      };
+      img.src = src;
+    });
+
+    ctx.fillStyle = colors.accent;
+    ctx.fillRect(0, H-footH, W, footH);
+    ctx.fillStyle = colors.border;
+    ctx.font = "14px 'VT323', monospace";
+    ctx.textAlign = 'center';
+    ctx.fillText('Zendika \u2022 ' + new Date().toLocaleDateString('id-ID'), W/2, H-footH/2+5);
+    ctx.textAlign = 'left';
+
+    document.getElementById('stripPreview').style.display = 'flex';
+  }
+
+  if(customGridDesign){
+    const bgImg = new Image();
+    bgImg.onload = ()=>{
+      drawContainedFrame(ctx, bgImg, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(36,21,54,0.28)'; // biar teks & foto tetap kebaca di atas desain manapun
+      ctx.fillRect(0,0,W,H);
+      drawGridForegroundAndPhotos();
+    };
+    bgImg.onerror = ()=>{
+      const grad = ctx.createLinearGradient(0,0,0,H);
+      grad.addColorStop(0, '#7b5ea7');
+      grad.addColorStop(1, '#ffb6d9');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,0,W,H);
+      drawGridForegroundAndPhotos();
+    };
+    bgImg.src = customGridDesign;
+  } else {
+    const grad = ctx.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0, '#7b5ea7');
+    grad.addColorStop(1, '#ffb6d9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,W,H);
+    drawGridForegroundAndPhotos();
+  }
+}
+
+/* kolase estetik ala scrapbook: foto polaroid miring + washi tape */
+function composeAestheticCollage(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const colors = frameColors[frameStyle] || frameColors.manis;
+
+  const total = shots.length;
+  const cols = 2, rows = Math.ceil(total/cols);
+  const pw = 190, ph = 150;
+  const rowH = ph+30, gapY = 50, colGap = 20, leftPad = 40, topY = 75, bottomPad = 75;
+  const W = leftPad*2 + cols*pw + (cols-1)*colGap;
+  const H = topY + rows*rowH + (rows-1)*gapY + bottomPad;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  const grad = ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0, '#fff6fb');
+  grad.addColorStop(1, '#f3e0f0');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle = 'rgba(123,94,167,0.18)';
+  for(let i=0;i<45;i++){
+    const rx = Math.random()*W, ry = Math.random()*H, r = Math.random()*2.5+1;
+    ctx.beginPath(); ctx.arc(rx,ry,r,0,Math.PI*2); ctx.fill();
+  }
+
+  ctx.fillStyle = colors.border;
+  ctx.font = "17px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('candy memories \ud83c\udf6c', W/2, 42);
+  ctx.textAlign = 'left';
+
+  const positions = [];
+  for(let i=0;i<total;i++){
+    const col = i % cols, row = Math.floor(i/cols);
+    positions.push({
+      x: leftPad + col*(pw+colGap),
+      y: topY + row*(rowH+gapY),
+      rot: (col===0 ? -1 : 1) * (5 + (row%2)*2)
+    });
+  }
+
+  shots.forEach((src,i)=>{
+    if(!src) return;
+    const pos = positions[i];
+    const img = new Image();
+    img.onload = ()=>{
+      ctx.save();
+      ctx.translate(pos.x+pw/2, pos.y+(ph+30)/2);
+      ctx.rotate(pos.rot*Math.PI/180);
+      ctx.fillStyle = 'rgba(36,21,54,0.30)';
+      ctx.fillRect(-pw/2+6, -(ph+30)/2+8, pw, ph+30);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-pw/2, -(ph+30)/2, pw, ph+30);
+      const pad = 10;
+      ctx.filter = getFilterCSS(photoFilter);
+      drawCoverFit(ctx, img, -pw/2+pad, -(ph+30)/2+pad, pw-pad*2, ph-pad*2);
+      ctx.filter = 'none';
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = colors.accent;
+      ctx.fillRect(-pw/2-6, -(ph+30)/2-14, 60, 22);
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    };
+    img.src = src;
+  });
+
+  ctx.fillStyle = colors.border;
+  ctx.font = "13px 'VT323', monospace";
+  ctx.textAlign = 'right';
+  ctx.fillText('Zendika \u2022 ' + new Date().toLocaleDateString('id-ID'), W-16, H-16);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* ---------------- helper utils for manga panel ---------------- */
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight){
+  const words = text.split(' ');
+  let line = '';
+  const lines = [];
+  for(let n=0;n<words.length;n++){
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    if(metrics.width > maxWidth && n>0){
+      lines.push(line);
+      line = words[n] + ' ';
+    } else {
+      line = testLine;
+    }
+  }
+  lines.push(line);
+  const startY = y - (lines.length-1)*lineHeight/2;
+  lines.forEach((l,i)=> ctx.fillText(l.trim(), x, startY + i*lineHeight));
+}
+
+/* layout vintage: kertas usang, polaroid retro dengan foto sephia, washi tape, cap tanggal ala kamera lama */
+function composeVintageStrip(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const total = shots.length;
+
+  const pad = 26, capH = 30, gap = 24, photoW = 260, photoH = 170;
+  const headerH = 56, footerH = 44;
+  const W = photoW + pad*2;
+  const H = headerH + total*(photoH+capH+gap) + footerH;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  ctx.fillStyle = '#ece0c4';
+  ctx.fillRect(0,0,W,H);
+
+  for(let i=0;i<260;i++){
+    const rx = Math.random()*W;
+    const ry = Math.random()*H;
+    const rr = Math.random()*1.6;
+    ctx.fillStyle = 'rgba(110,80,45,'+(Math.random()*0.09).toFixed(2)+')';
+    ctx.beginPath(); ctx.arc(rx,ry,rr,0,Math.PI*2); ctx.fill();
+  }
+
+  ctx.fillStyle = '#4a3423';
+  ctx.font = "16px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('MEMORIES', W/2, 34);
+  ctx.strokeStyle = 'rgba(74,52,35,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, 46); ctx.lineTo(W-pad, 46); ctx.stroke();
+
+  const captions = ['kenangan manis', 'senyum receh', 'momen absurd', 'random moment'];
+  const dateStr = new Date().toLocaleDateString('id-ID', {day:'2-digit', month:'2-digit', year:'2-digit'});
+
+  shots.forEach((src,i)=>{
+    const y = headerH + i*(photoH+capH+gap);
+    const x = pad;
+
+    ctx.save();
+    ctx.translate(x+photoW*(i%2===0?0.32:0.68), y-6);
+    ctx.rotate((i%2===0?-1:1)*0.06);
+    ctx.fillStyle = 'rgba(214,184,140,0.8)';
+    ctx.fillRect(-36,-9,72,18);
+    ctx.restore();
+
+    ctx.fillStyle = '#fdf8ec';
+    ctx.fillRect(x, y, photoW, photoH+capH);
+    ctx.strokeStyle = '#b7a077'; ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, photoW, photoH+capH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x+photoW-18, y);
+    ctx.lineTo(x+photoW, y);
+    ctx.lineTo(x+photoW, y+18);
+    ctx.closePath();
+    ctx.fillStyle = '#e4d5ae';
+    ctx.fill();
+    ctx.restore();
+
+    if(src){
+      const img = new Image();
+      img.onload = ()=>{
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x+10,y+10,photoW-20,photoH-16); ctx.clip();
+        ctx.filter = 'sepia(0.75) contrast(1.05) brightness(0.95)';
+        drawContainedFrame(ctx, img, x+10, y+10, photoW-20, photoH-16);
+        ctx.filter = 'none';
+        ctx.restore();
+
+        const vg = ctx.createRadialGradient(x+photoW/2,y+10+(photoH-16)/2,(photoH-16)*0.15, x+photoW/2,y+10+(photoH-16)/2,(photoW-20)*0.68);
+        vg.addColorStop(0,'rgba(0,0,0,0)');
+        vg.addColorStop(1,'rgba(35,20,10,0.38)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(x+10,y+10,photoW-20,photoH-16);
+
+        ctx.fillStyle = '#ff8a4d';
+        ctx.font = "13px 'VT323', monospace";
+        ctx.textAlign = 'right';
+        ctx.fillText(dateStr, x+photoW-14, y+photoH-6);
+        ctx.textAlign = 'left';
+      };
+      img.src = src;
+    } else {
+      ctx.fillStyle = '#d8cbaa';
+      ctx.fillRect(x+10,y+10,photoW-20,photoH-16);
+    }
+
+    ctx.fillStyle = '#6b5535';
+    ctx.font = "18px 'VT323', monospace";
+    ctx.textAlign = 'center';
+    ctx.fillText(captions[i % captions.length], x+photoW/2, y+photoH+21);
+    ctx.textAlign = 'left';
+  });
+
+  const footY = H-footerH;
+  ctx.strokeStyle = 'rgba(74,52,35,0.5)'; ctx.lineWidth = 2;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(pad, footY); ctx.lineTo(W-pad, footY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#4a3423';
+  ctx.font = "12px 'VT323', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('Zendika Vintage', W/2, footY+22);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* layout "Koran Edition" — gaya headline koran retro dijepit klip kertas, 4 foto 2x2, kotak info di bawah
+   (desain orisinal Zendika, terinspirasi tata letak koran klasik, bukan reproduksi template berbayar manapun) */
+function composeNewsEdition(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const colors = frameColors[frameStyle] || frameColors.manis;
+
+  const pad = 28, photoGap = 6;
+  const photoW = 190, photoH = 150;
+  const headTop = 96, headerH = 108;
+  const footH = 190;
+  const W = pad*2 + photoW*2 + photoGap;
+  const H = headTop + headerH + photoH*2 + photoGap + footH;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  // kertas dasar sedikit krem + noise halus biar berasa "koran tua"
+  ctx.fillStyle = '#f4efe2';
+  ctx.fillRect(0,0,W,H);
+  for(let i=0;i<400;i++){
+    const rx = Math.random()*W, ry = Math.random()*H;
+    ctx.fillStyle = 'rgba(90,70,40,'+(Math.random()*0.05).toFixed(2)+')';
+    ctx.fillRect(rx,ry,1,1);
+  }
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 3;
+  ctx.strokeRect(6,6,W-12,H-12);
+
+  // klip kertas metalik di tengah atas
+  ctx.save();
+  ctx.translate(W/2, 0);
+  const clipGrad = ctx.createLinearGradient(-26,0,26,0);
+  clipGrad.addColorStop(0,'#8b8f98'); clipGrad.addColorStop(0.5,'#e8ebef'); clipGrad.addColorStop(1,'#8b8f98');
+  ctx.fillStyle = clipGrad;
+  ctx.fillRect(-26,-6,52,26);
+  ctx.beginPath(); ctx.arc(0,10,15,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#4a4d54';
+  ctx.beginPath(); ctx.arc(0,10,6,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  const dateStr = new Date().toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'});
+
+  // masthead
+  ctx.fillStyle = '#111';
+  ctx.font = "9px 'VT323', monospace";
+  ctx.textAlign = 'left';
+  ctx.fillText('SPECIAL EDITION', pad, headTop-6);
+  ctx.textAlign = 'right';
+  ctx.fillText(dateStr, W-pad, headTop-6);
+  ctx.textAlign = 'left';
+
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad, headTop); ctx.lineTo(W-pad, headTop); ctx.stroke();
+
+  ctx.fillStyle = colors.border;
+  ctx.font = "20px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText(newsMasthead, W/2, headTop+26);
+  ctx.textAlign = 'left';
+
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(pad, headTop+38); ctx.lineTo(W-pad, headTop+38); ctx.stroke();
+
+  ctx.fillStyle = '#111';
+  ctx.font = "22px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  wrapText(ctx, newsHeadline, W/2, headTop+78, W-pad*2, 28);
+  ctx.font = "9px 'VT323', monospace";
+  ctx.fillText(newsTagline, W/2, headTop+headerH-4);
+  ctx.textAlign = 'left';
+
+  // grid foto 2x2
+  const gridTop = headTop + headerH;
+  const cells = [
+    {x:pad, y:gridTop},
+    {x:pad+photoW+photoGap, y:gridTop},
+    {x:pad, y:gridTop+photoH+photoGap},
+    {x:pad+photoW+photoGap, y:gridTop+photoH+photoGap}
+  ];
+  cells.forEach((c,i)=>{
+    ctx.fillStyle = '#ddd';
+    ctx.fillRect(c.x, c.y, photoW, photoH);
+    const src = shots[i];
+    if(src){
+      const img = new Image();
+      img.onload = ()=>{ drawCoverFit(ctx, img, c.x, c.y, photoW, photoH); ctx.strokeStyle='#111'; ctx.lineWidth=3; ctx.strokeRect(c.x,c.y,photoW,photoH); };
+      img.src = src;
+    } else {
+      ctx.strokeStyle='#111'; ctx.lineWidth=3; ctx.strokeRect(c.x,c.y,photoW,photoH);
+    }
+  });
+
+  // kotak info di bawah (3 kolom ala koran)
+  const footTop = gridTop + photoH*2 + photoGap + 14;
+  const colGap = 10;
+  const col1W = (W-pad*2-colGap*2)*0.42, col2W = (W-pad*2-colGap*2)*0.3, col3W = (W-pad*2-colGap*2)*0.28;
+  const col1X = pad, col2X = col1X+col1W+colGap, col3X = col2X+col2W+colGap;
+  const boxH = footH - 28;
+
+  ctx.strokeStyle='#111'; ctx.lineWidth=1.5;
+  ctx.strokeRect(col1X, footTop, col1W, boxH);
+  ctx.font = "8px 'VT323', monospace";
+  ctx.fillStyle = '#222';
+  wrapText(ctx, 'momen-momen kecil yang bikin senyum, terjepret spontan lewat Zendika Photobooth. tiap klik, satu cerita baru.', col1X+col1W/2, footTop+boxH/2, col1W-14, 11);
+
+  ctx.strokeRect(col2X, footTop, col2W, boxH);
+  ctx.font = "9px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('EST.', col2X+col2W/2, footTop+boxH/2-4);
+  ctx.fillText(new Date().getFullYear()+'', col2X+col2W/2, footTop+boxH/2+14);
+  ctx.textAlign = 'left';
+
+  ctx.strokeRect(col3X, footTop, col3W, boxH);
+  ctx.font = "8px 'VT323', monospace";
+  const infoLines = ['Vibe: Ceria', 'Mood: Random', dateStr];
+  infoLines.forEach((line,i)=>{ ctx.fillText(line, col3X+8, footTop+18+i*16); });
+
+  ctx.font = "8px 'VT323', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('Zendika \u2022 koran edition', W/2, H-14);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* layout "Polaroid Wall" — foto polaroid ditempel serong & agak berantakan di papan gabus, tiap foto ada pin/jarum */
+function composePolaroidWall(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const total = shots.length;
+
+  const cols = 2, rows = Math.ceil(total/cols);
+  const pw = 180, ph = 210, gapX = 26, gapY = 22, padX = 34, topPad = 70, bottomPad = 30;
+  const W = padX*2 + cols*pw + (cols-1)*gapX;
+  const H = topPad + rows*ph + (rows-1)*gapY + bottomPad;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  // papan gabus coklat + tekstur titik-titik
+  const bgGrad = ctx.createLinearGradient(0,0,0,H);
+  bgGrad.addColorStop(0,'#b98a5e'); bgGrad.addColorStop(1,'#9c7048');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0,0,W,H);
+  for(let i=0;i<900;i++){
+    const rx = Math.random()*W, ry = Math.random()*H;
+    ctx.fillStyle = 'rgba(60,35,15,'+(Math.random()*0.18).toFixed(2)+')';
+    ctx.beginPath(); ctx.arc(rx,ry,Math.random()*1.4+0.4,0,Math.PI*2); ctx.fill();
+  }
+
+  ctx.fillStyle = '#fff6fb';
+  ctx.font = "16px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('photo wall \ud83d\udccc', W/2, 38);
+  ctx.textAlign = 'left';
+
+  const jitter = [];
+  for(let i=0;i<total;i++){
+    jitter.push({ dx:(Math.random()-0.5)*14, dy:(Math.random()-0.5)*10, rot:(Math.random()-0.5)*16 });
+  }
+
+  shots.forEach((src,i)=>{
+    if(!src) return;
+    const col = i % cols, row = Math.floor(i/cols);
+    const baseX = padX + col*(pw+gapX) + pw/2;
+    const baseY = topPad + row*(ph+gapY) + ph/2;
+    const j = jitter[i];
+    const img = new Image();
+    img.onload = ()=>{
+      ctx.save();
+      ctx.translate(baseX+j.dx, baseY+j.dy);
+      ctx.rotate(j.rot*Math.PI/180);
+      ctx.fillStyle = 'rgba(20,10,5,0.35)';
+      ctx.fillRect(-pw/2+5, -ph/2+7, pw, ph);
+      ctx.fillStyle = '#fdfdfb';
+      ctx.fillRect(-pw/2, -ph/2, pw, ph);
+      const pad = 10;
+      drawCoverFit(ctx, img, -pw/2+pad, -ph/2+pad, pw-pad*2, pw-pad*2);
+      // pin/jarum di atas
+      ctx.beginPath(); ctx.arc(0, -ph/2+6, 6, 0, Math.PI*2);
+      const pinGrad = ctx.createRadialGradient(-2,-ph/2+4,1,0,-ph/2+6,7);
+      pinGrad.addColorStop(0,'#ffdede'); pinGrad.addColorStop(1,'#e0455a');
+      ctx.fillStyle = pinGrad; ctx.fill();
+      ctx.restore();
+    };
+    img.src = src;
+  });
+
+  ctx.fillStyle = '#fff6fb';
+  ctx.font = "10px 'VT323', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('Zendika \u2022 ' + new Date().toLocaleDateString('id-ID'), W/2, H-12);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* layout "Sticker Bomb Grid" — grid rapi dengan border washi tape warna-warni & emoji dekorasi disebar di sela-sela foto */
+function composeStickerBombGrid(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const total = shots.length;
+
+  const cols = 2, rows = Math.ceil(total/cols);
+  const pw = 210, ph = 160, gapX = 22, gapY = 22, padX = 26, topPad = 66, bottomPad = 36;
+  const W = padX*2 + cols*pw + (cols-1)*gapX;
+  const H = topPad + rows*ph + (rows-1)*gapY + bottomPad;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  const grad = ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,'#ffe1ef'); grad.addColorStop(0.5,'#e4d4ff'); grad.addColorStop(1,'#c9f4e8');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  const decoEmojis = ['\u2728','\u2b50','\ud83c\udf80','\ud83d\udcab','\ud83c\udf38','\ud83d\udc9e','\ud83c\udf6d','\ud83c\udf19'];
+  ctx.font = '16px sans-serif';
+  for(let i=0;i<26;i++){
+    const rx = Math.random()*W, ry = Math.random()*H;
+    ctx.globalAlpha = 0.55 + Math.random()*0.35;
+    ctx.fillText(decoEmojis[i % decoEmojis.length], rx, ry);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.fillStyle = '#3a2a4a';
+  ctx.font = "15px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('sticker moments \ud83c\udf80', W/2, 38);
+  ctx.textAlign = 'left';
+
+  const tapeColors = ['#ffb6d9','#b6e3ff','#fff2a8','#c9f4b0'];
+  shots.forEach((src,i)=>{
+    if(!src) return;
+    const col = i % cols, row = Math.floor(i/cols);
+    const x = padX + col*(pw+gapX);
+    const y = topPad + row*(ph+gapY);
+    const rot = (i%2===0 ? -1 : 1) * 2;
+    const img = new Image();
+    img.onload = ()=>{
+      ctx.save();
+      ctx.translate(x+pw/2, y+ph/2);
+      ctx.rotate(rot*Math.PI/180);
+      ctx.fillStyle = 'rgba(40,20,50,0.25)';
+      ctx.fillRect(-pw/2+5, -ph/2+7, pw, ph);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-pw/2, -ph/2, pw, ph);
+      const pad = 8;
+      drawCoverFit(ctx, img, -pw/2+pad, -ph/2+pad, pw-pad*2, ph-pad*2);
+      // washi tape di pojok kiri-atas & kanan-bawah
+      ctx.fillStyle = tapeColors[i % tapeColors.length];
+      ctx.globalAlpha = 0.85;
+      ctx.save(); ctx.translate(-pw/2+6,-ph/2+6); ctx.rotate(-0.5); ctx.fillRect(-20,-8,40,16); ctx.restore();
+      ctx.save(); ctx.translate(pw/2-6,ph/2-6); ctx.rotate(-0.5); ctx.fillRect(-20,-8,40,16); ctx.restore();
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    };
+    img.src = src;
+  });
+
+  ctx.fillStyle = '#3a2a4a';
+  ctx.font = "11px 'VT323', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('Zendika \u2022 ' + new Date().toLocaleDateString('id-ID'), W/2, H-14);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* layout "Squad Goals" — poster comic pop-art dengan sunburst rays, 1 foto besar + sisanya foto kecil,
+   stempel & barcode dekoratif (desain orisinal Zendika, gaya genre comic-pop-art umum, bukan reproduksi merek manapun) */
+function composeSquadGoals(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const colors = frameColors[frameStyle] || frameColors.manis;
+
+  const W = 480, H = 680;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  // latar ungu + sunburst rays oranye ala comic pop-art
+  ctx.fillStyle = '#8a7bd8';
+  ctx.fillRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(W/2, H*0.32);
+  const rayCount = 24;
+  for(let i=0;i<rayCount;i++){
+    ctx.rotate((Math.PI*2)/rayCount);
+    ctx.fillStyle = i%2===0 ? 'rgba(255,166,64,0.55)' : 'rgba(255,214,120,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.arc(0,0, H, -0.09, 0.09);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // bintang-bintang kecil dekorasi
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  const starSpots = [[30,40],[W-40,70],[24,H*0.42],[W-30,H*0.4],[40,H*0.58]];
+  starSpots.forEach(([sx,sy])=>{
+    ctx.save(); ctx.translate(sx,sy);
+    ctx.beginPath();
+    for(let k=0;k<4;k++){ ctx.rotate(Math.PI/2); ctx.moveTo(0,0); ctx.lineTo(3,10); ctx.lineTo(0,22); ctx.lineTo(-3,10); }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  });
+
+  // pill badge "Zendika Presents"
+  ctx.fillStyle = '#ffe083';
+  ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2;
+  const pillW = 220, pillX = W/2-pillW/2, pillY = 20, pillH = 24;
+  ctx.beginPath();
+  ctx.moveTo(pillX+12, pillY); ctx.lineTo(pillX+pillW-12, pillY);
+  ctx.arc(pillX+pillW-12, pillY+pillH/2, pillH/2, -Math.PI/2, Math.PI/2);
+  ctx.lineTo(pillX+12, pillY+pillH);
+  ctx.arc(pillX+12, pillY+pillH/2, pillH/2, Math.PI/2, -Math.PI/2);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = "11px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('Zendika Presents', W/2, pillY+pillH/2+4);
+
+  // judul besar bubble
+  ctx.font = "46px 'Press Start 2P', monospace";
+  ctx.lineWidth = 6; ctx.strokeStyle = '#1a1a1a';
+  ctx.fillStyle = '#ff5a5f';
+  ctx.strokeText(squadTitle, W/2, 118);
+  ctx.fillText(squadTitle, W/2, 118);
+  ctx.save();
+  ctx.translate(W/2+60, 148); ctx.rotate(-0.08);
+  ctx.font = "20px 'Press Start 2P', monospace";
+  ctx.fillStyle = '#ffe083'; ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 4;
+  ctx.strokeText(squadSubtitle, 0, 0);
+  ctx.fillText(squadSubtitle, 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left';
+
+  // 1 foto besar di atas + sisanya foto kecil sejajar di bawahnya
+  const frameX = 34, frameY = 178, frameW = W-68;
+  const bigH = 260;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(frameX-4, frameY-4, frameW+8, bigH+8);
+  const bigSrc = shots[0];
+  if(bigSrc){
+    const img = new Image();
+    img.onload = ()=> drawCoverFit(ctx, img, frameX, frameY, frameW, bigH);
+    img.src = bigSrc;
+  }
+
+  const restShots = shots.slice(1);
+  const smallY = frameY + bigH + 14;
+  const smallH = 130;
+  const gap = 10;
+  const smallW = (frameW - gap*(restShots.length-1)) / Math.max(restShots.length,1);
+  restShots.forEach((src,i)=>{
+    const sx = frameX + i*(smallW+gap);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(sx-3, smallY-3, smallW+6, smallH+6);
+    if(src){
+      const img = new Image();
+      img.onload = ()=> drawCoverFit(ctx, img, sx, smallY, smallW, smallH);
+      img.src = src;
+    }
+  });
+
+  // stempel "BESTIE APPROVED" + caption lokasi + barcode dekoratif
+  const stampY = smallY + smallH + 46;
+  ctx.save();
+  ctx.translate(90, stampY); ctx.rotate(-0.12);
+  ctx.font = "20px 'Press Start 2P', monospace";
+  ctx.fillStyle = '#8a7bd8'; ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=3;
+  ctx.textAlign='center';
+  ctx.strokeText('BESTIE', 0, -6); ctx.fillText('BESTIE', 0, -6);
+  ctx.fillStyle = '#ff5a5f';
+  ctx.beginPath(); ctx.ellipse(0, 16, 46, 15, 0, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#1a1a1a'; ctx.lineWidth=2; ctx.stroke();
+  ctx.font = "11px 'Press Start 2P', monospace";
+  ctx.fillStyle = '#fff';
+  ctx.fillText('APPROVED', 0, 20);
+  ctx.restore();
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = "16px 'Press Start 2P', monospace";
+  ctx.fillText(squadCaption, 176, stampY+2);
+
+  // barcode dekoratif di kanan bawah
+  const bcX = W-150, bcY = stampY-16, bcW = 110, bcH = 34;
+  let bx = bcX;
+  while(bx < bcX+bcW){
+    const w = Math.random()>0.5 ? 2 : 4;
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(bx, bcY, w, bcH);
+    bx += w + (Math.random()>0.5?2:4);
+  }
+  ctx.font = "8px 'VT323', monospace";
+  ctx.fillText('(00)12345678910', bcX, bcY+bcH+12);
+
+  // footer motif kotak-kotak (checkered)
+  const footH = 30;
+  const checkSize = 15;
+  for(let cx=0; cx<W; cx+=checkSize){
+    for(let cy=0; cy<footH; cy+=checkSize){
+      const isBlack = ((Math.round(cx/checkSize)+Math.round(cy/checkSize))%2===0);
+      ctx.fillStyle = isBlack ? '#1a1a1a' : '#fff';
+      ctx.fillRect(cx, H-footH+cy, checkSize, checkSize);
+    }
+  }
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* original manga/komik panel style: foto duotone di panel terpisah, bersebelahan dengan panel dekorasi komik (bukan reproduksi karya berhak cipta) */
+function composeMangaPanel(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const colors = frameColors[frameStyle] || frameColors.manis;
+
+  const pad = 14, gap = 10, colGap = 16, colW = 230, leftPanelH = 190;
+  const leftColH = leftPanelH*3 + gap*2;
+  const W = pad*2 + colW*2 + colGap;
+  const H = pad*2 + leftColH;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  ctx.fillStyle = '#f5f1e8';
+  ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 6;
+  ctx.strokeRect(3,3,W-6,H-6);
+
+  const leftX = pad, rightX = pad+colW+colGap;
+
+  function drawHalftone(x,y,w,h,color,step){
+    step = step || 8;
+    for(let yy=y; yy<y+h; yy+=step){
+      for(let xx=x; xx<x+w; xx+=step){
+        const d = Math.hypot(xx-(x+w*0.3), yy-(y+h*0.3));
+        const r = Math.max(0.5, 3.2 - d/60);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(xx,yy,r,0,Math.PI*2); ctx.fill();
+      }
+    }
+  }
+
+  function drawDuotonePhoto(src, x, y, w, h, tint){
+    if(!src) return;
+    const img = new Image();
+    img.onload = ()=>{
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+      ctx.filter = 'grayscale(1) contrast(1.2) brightness(0.95)';
+      drawContainedFrame(ctx, img, x, y, w, h);
+      ctx.filter = 'none';
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = tint;
+      ctx.fillRect(x,y,w,h);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.restore();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 4;
+      ctx.strokeRect(x,y,w,h);
+    };
+    img.src = src;
+  }
+
+  // kolom kiri - panel 1: foto duotone merah marun
+  drawDuotonePhoto(shots[0], leftX, pad, colW, leftPanelH, 'rgba(122,45,45,0.55)');
+
+  // kolom kiri - panel 2: panel dekorasi "impact" (garis aksi orisinal, bukan ilustrasi karakter)
+  const p2y = pad+leftPanelH+gap;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(leftX,p2y,colW,leftPanelH); ctx.clip();
+  ctx.fillStyle = '#111';
+  ctx.fillRect(leftX,p2y,colW,leftPanelH);
+  const cxp = leftX+colW*0.35, cyp = p2y+leftPanelH*0.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  for(let i=0;i<40;i++){
+    const ang = (i/40)*Math.PI*2;
+    const len = 140 + (i%5)*20;
+    ctx.lineWidth = (i%3===0)?3:1;
+    ctx.beginPath();
+    ctx.moveTo(cxp, cyp);
+    ctx.lineTo(cxp+Math.cos(ang)*len, cyp+Math.sin(ang)*len);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 4;
+  ctx.strokeRect(leftX,p2y,colW,leftPanelH);
+  ctx.fillStyle = colors.accent;
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+  ctx.font = "26px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.save();
+  ctx.translate(leftX+colW/2, p2y+leftPanelH/2+10);
+  ctx.rotate(-0.05);
+  ctx.strokeText('POW!', 0, 0);
+  ctx.fillText('POW!', 0, 0);
+  ctx.restore();
+  ctx.textAlign = 'left';
+
+  // kolom kiri - panel 3: foto duotone abu kebiruan
+  const p3y = pad+leftPanelH*2+gap*2;
+  drawDuotonePhoto(shots[1], leftX, p3y, colW, leftPanelH, 'rgba(40,50,70,0.5)');
+
+  // kolom kanan - satu panel tinggi, background & foto berbeda dari kolom kiri
+  const rightH = leftColH;
+  const titleH = 56;
+  ctx.fillStyle = '#111';
+  ctx.fillRect(rightX, pad, colW, titleH);
+  ctx.fillStyle = colors.accent;
+  ctx.fillRect(rightX, pad+titleH-6, colW, 6);
+  ctx.fillStyle = '#fff';
+  ctx.font = "16px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('MY STORY', rightX+colW/2, pad+titleH/2+6);
+  ctx.textAlign = 'left';
+
+  const photoY = pad+titleH+gap;
+  const photoH = 300;
+  drawHalftone(rightX, photoY, colW, photoH, 'rgba(17,17,17,0.15)', 10);
+  drawDuotonePhoto(shots[2], rightX+10, photoY+10, colW-20, photoH-20, 'rgba(60,30,30,0.45)');
+  ctx.strokeStyle='#111'; ctx.lineWidth=4;
+  ctx.strokeRect(rightX,photoY,colW,photoH);
+
+  const capY = photoY+photoH+gap;
+  const capH = rightH - (titleH+gap+photoH+gap);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(rightX, capY, colW, capH);
+  ctx.strokeStyle='#111'; ctx.lineWidth=4;
+  ctx.strokeRect(rightX, capY, colW, capH);
+
+  const bx = rightX+16, by = capY+16, bw = colW-32, bh = capH-56;
+  roundRectPath(ctx, bx, by, bw, bh, 14);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#111';
+  ctx.font = "13px 'VT323', monospace";
+  ctx.textAlign = 'center';
+  wrapText(ctx, 'hari ini rasanya menang terus!', bx+bw/2, by+bh/2-4, bw-24, 16);
+  ctx.textAlign = 'left';
+
+  if(shots[3]){
+    const thumbY = capY+capH-34;
+    const timg = new Image();
+    timg.onload = ()=>{
+      ctx.save();
+      ctx.filter = 'grayscale(1) contrast(1.2)';
+      ctx.drawImage(timg, rightX+colW-70, thumbY-2, 56, 32);
+      ctx.filter = 'none';
+      ctx.restore();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+      ctx.strokeRect(rightX+colW-70, thumbY-2, 56, 32);
+    };
+    timg.src = shots[3];
+  }
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* ============ LAYOUT ORISINAL BARU (dibikin dari nol, cuma kepengaruh vibe/mood, bukan niru desain siapapun) ============ */
+
+/* util: bintang pixel-art sederhana (kotak-kotak kecil bersusun), dipake buat dekorasi "Pixel Quest" */
+function drawPixelStar(ctx, cx, cy, s, color){
+  ctx.fillStyle = color;
+  const px = s/5;
+  const cells = [
+    [2,0],
+    [1,1],[2,1],[3,1],
+    [0,2],[1,2],[2,2],[3,2],[4,2],
+    [1,3],[3,3],
+    [0,4],[4,4]
+  ];
+  cells.forEach(([cx2,cy2])=>{
+    ctx.fillRect(cx - s/2 + cx2*px, cy - s/2 + cy2*px, px+0.5, px+0.5);
+  });
+}
+/* util: hati pixel-art sederhana, sama-sama disusun dari kotak kecil */
+function drawPixelHeart(ctx, cx, cy, s, color){
+  ctx.fillStyle = color;
+  const px = s/5;
+  const cells = [
+    [0,0],[1,0],[3,0],[4,0],
+    [0,1],[1,1],[2,1],[3,1],[4,1],
+    [1,2],[2,2],[3,2],
+    [2,3]
+  ];
+  cells.forEach(([cx2,cy2])=>{
+    ctx.fillRect(cx - s/2 + cx2*px, cy - s/2 + cy2*px, px+0.5, px+0.5);
+  });
+}
+/* util: koin pixel-art bulat sederhana pake lingkaran + highlight */
+function drawPixelCoin(ctx, cx, cy, r, color){
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = Math.max(1,r*0.18);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath(); ctx.arc(cx-r*0.3,cy-r*0.3,r*0.28,0,Math.PI*2); ctx.fill();
+}
+
+/* layout "Pixel Quest" — strip vertikal ala quest-log game retro 8-bit: tiap foto jadi 1 "level",
+   dihubungin jalur putus-putus dengan ikon pixel (bintang/hati/koin) di antaranya. Palet & tata letak dibikin sendiri. */
+function composePixelQuest(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const total = shots.length;
+
+  const padX = 26, photoW = 248, photoH = 148, gapY = 46, topPad = 82, bottomPad = 56;
+  const W = padX*2 + photoW;
+  const H = topPad + total*photoH + (total-1)*gapY + bottomPad;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  // background gradasi biru-tua ke ungu, ditaburin titik-titik pixel kayak bintang malam
+  const bgGrad = ctx.createLinearGradient(0,0,0,H);
+  bgGrad.addColorStop(0,'#12102b'); bgGrad.addColorStop(1,'#231a3d');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for(let i=0;i<45;i++){
+    const sx = Math.random()*W, sy = Math.random()*H;
+    const sz = Math.random()<0.8 ? 1.6 : 2.6;
+    ctx.fillRect(sx, sy, sz, sz);
+  }
+
+  // header ala HUD game
+  ctx.fillStyle = '#5eead4';
+  ctx.font = "14px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText(pixelQuestTitle, W/2, 34);
+  ctx.font = "10px 'Press Start 2P', monospace";
+  ctx.fillStyle = '#ffb6d9';
+  ctx.fillText(pixelQuestSubtitle, W/2, 56);
+  ctx.textAlign = 'left';
+
+  const nodeColors = ['#ffd23f','#ff8fd0','#5eead4','#a78bfa'];
+  const pathX = W/2;
+  // jalur putus-putus penghubung antar foto, digambar duluan di belakang semua kotak foto
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6,6]);
+  ctx.beginPath();
+  ctx.moveTo(pathX, topPad);
+  ctx.lineTo(pathX, H-bottomPad);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  function drawFrame(x,y,w,h,idx){
+    const c = nodeColors[idx % nodeColors.length];
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(x+5, y+6, w, h);
+    ctx.fillStyle = c;
+    ctx.fillRect(x-6, y-6, w+12, h+12);
+    ctx.fillStyle = '#0f0c22';
+    ctx.fillRect(x-2, y-2, w+4, h+4);
+    // notch pixel di 4 sudut biar kesan 8-bit
+    ctx.fillStyle = c;
+    const n = 7;
+    ctx.fillRect(x-6,y-6,n,n); ctx.fillRect(x+w-1,y-6,n,n);
+    ctx.fillRect(x-6,y+h-1,n,n); ctx.fillRect(x+w-1,y+h-1,n,n);
+  }
+
+  shots.forEach((src,i)=>{
+    const y = topPad + i*(photoH+gapY);
+    const x = (W-photoW)/2;
+    drawFrame(x,y,photoW,photoH,i);
+    // label "LVL n" pojok kiri atas tiap foto
+    ctx.fillStyle = nodeColors[i % nodeColors.length];
+    ctx.font = "9px 'Press Start 2P', monospace";
+    ctx.fillText('LVL '+(i+1), x, y-12);
+    if(src){
+      const img = new Image();
+      img.onload = ()=>{ drawCoverFit(ctx, img, x, y, photoW, photoH); };
+      img.src = src;
+    }
+    // ikon node di jalur, di antara foto (bukan di foto terakhir)
+    if(i < total-1){
+      const ny = y + photoH + gapY/2;
+      const kind = i % 3;
+      if(kind===0) drawPixelStar(ctx, pathX, ny, 22, '#ffd23f');
+      else if(kind===1) drawPixelHeart(ctx, pathX, ny, 20, '#ff6fa5');
+      else drawPixelCoin(ctx, pathX, ny, 11, '#ffd23f');
+    }
+  });
+
+  // footer skor receh biar berasa game
+  ctx.fillStyle = '#5eead4';
+  ctx.font = "10px 'Press Start 2P', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('SCORE '+(total*100)+' \u2605 Zendika', W/2, H-24);
+  ctx.font = "12px 'VT323', monospace";
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillText(new Date().toLocaleDateString('id-ID'), W/2, H-10);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* util: bintang coretan tangan (jaggy, garis tipis) buat dekorasi "Scrapbook Grunge" */
+function drawScribbleStar(ctx, cx, cy, r, color, rot){
+  ctx.save();
+  ctx.translate(cx,cy); ctx.rotate(rot||0);
+  ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.beginPath();
+  for(let i=0;i<8;i++){
+    const ang = (Math.PI*2/8)*i;
+    const rr = i%2===0 ? r : r*0.42;
+    const px = Math.cos(ang)*rr, py = Math.sin(ang)*rr;
+    if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+/* util: garis coretan zig-zag ala doodle */
+function drawScribbleZigzag(ctx, x, y, w, segs, color){
+  ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  const step = w/segs;
+  for(let i=1;i<=segs;i++){
+    ctx.lineTo(x+step*i, y + (i%2===0 ? -7 : 7));
+  }
+  ctx.stroke();
+}
+/* util: potongan washi tape miring */
+function drawTape(ctx, cx, cy, w, h, color, rot){
+  ctx.save();
+  ctx.translate(cx,cy); ctx.rotate(rot);
+  ctx.globalAlpha = 0.88;
+  ctx.fillStyle = color;
+  ctx.fillRect(-w/2,-h/2,w,h);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/* layout "Scrapbook Grunge" — mode strip panjang (1 kolom ditumpuk ke bawah, pas dicetak strip),
+   background gelap penuh coretan tangan & washi tape,
+   mood-nya "buku diary anak sekolah dicoret-coret", tapi palet & elemen digambar sendiri dari nol. */
+function composeScrapGrunge(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const total = shots.length;
+  const cols = 1, rows = total; // mode panjang (1 kolom, ditumpuk ke bawah) biar pas buat cetak strip
+  const cellW = 250, cellH = 175, gapX = 20, gapY = 22, padX = 24, topPad = 78, bottomPad = 56;
+  const W = padX*2 + cellW*cols + gapX*(cols-1);
+  const H = topPad + cellH*rows + gapY*(rows-1) + bottomPad;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  ctx.fillStyle = '#181616';
+  ctx.fillRect(0,0,W,H);
+
+  // coretan-coretan background biar berasa penuh doodle, ditaruh duluan biar ketutup foto
+  drawScribbleZigzag(ctx, 14, 46, 90, 4, 'rgba(255,255,255,0.5)');
+  drawScribbleStar(ctx, W-30, 40, 12, '#5eead4', 0.3);
+  drawScribbleStar(ctx, 22, H-30, 10, '#ffd23f', -0.2);
+  drawScribbleZigzag(ctx, W-110, H-24, 90, 4, 'rgba(255,255,255,0.4)');
+
+  ctx.fillStyle = '#fff6fb';
+  ctx.font = "20px 'Permanent Marker', 'Press Start 2P', cursive";
+  ctx.textAlign = 'center';
+  ctx.fillText(scrapGrungeTitle, W/2, 40);
+  ctx.font = "13px 'VT323', monospace";
+  ctx.fillStyle = '#ff8fd0';
+  ctx.fillText(scrapGrungeSubtitle, W/2, 62);
+  ctx.textAlign = 'left';
+
+  const tapeColors = ['#ffd23f','#5eead4','#ff8fd0','#c9f4b0'];
+  shots.forEach((src,i)=>{
+    const col = i % cols, row = Math.floor(i/cols);
+    const x = padX + col*(cellW+gapX);
+    const y = topPad + row*(cellH+gapY);
+    const rot = (i%2===0 ? -1.4 : 1.4);
+    const pad = 9;
+    // gambar 1 kartu (background gelap + kartu putih + foto) — DIGABUNG jadi 1 fungsi yang
+    // dipanggil pas foto beneran udah keload, biar transform rotate-nya nggak keburu ke-reset
+    // duluan sebelum fotonya sempet digambar (ini penyebab foto lama nongol meleset/di luar kartu)
+    function drawCell(img){
+      ctx.save();
+      ctx.translate(x+cellW/2, y+cellH/2);
+      ctx.rotate(rot*Math.PI/180);
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(-cellW/2+6,-cellH/2+7,cellW,cellH);
+      ctx.fillStyle = '#f4f1ea';
+      ctx.fillRect(-cellW/2,-cellH/2,cellW,cellH);
+      if(img){
+        drawCoverFit(ctx, img, -cellW/2+pad, -cellH/2+pad, cellW-pad*2, cellH-pad*2);
+      }
+      ctx.restore();
+      drawTape(ctx, x+cellW*0.22, y-4, 46, 18, tapeColors[i % tapeColors.length], (i%2===0?-1:1)*0.35);
+    }
+    if(src){
+      const img = new Image();
+      img.onload = ()=> drawCell(img);
+      img.src = src;
+    } else {
+      drawCell(null);
+    }
+  });
+
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.font = "13px 'VT323', monospace";
+  ctx.textAlign = 'center';
+  ctx.fillText('Zendika scrapbook \u2022 ' + new Date().toLocaleDateString('id-ID'), W/2, H-20);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* layout "Mega Grid" — grid rapi buat foto BANYAK (default 9, 3x3), kartu bulat + bayangan lembut,
+   cocok buat event rame-rame kayak gathering/ulang tahun yang orangnya banyak difoto satu-satu. */
+function composeMegaGrid(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const total = shots.length;
+  const cols = Math.min(3, total) || 1;
+  const rows = Math.ceil(total/cols);
+  const cellW = 190, cellH = Math.round(190 / photoAspect()), gap = 16, padX = 30, topPad = 92, bottomPad = 60;
+  const W = padX*2 + cellW*cols + gap*(cols-1);
+  const H = topPad + cellH*rows + gap*(rows-1) + bottomPad;
+  const S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  // background gradasi diagonal pastel khas Zendika
+  const bgGrad = ctx.createLinearGradient(0,0,W,H);
+  bgGrad.addColorStop(0,'#ffe1ef'); bgGrad.addColorStop(0.5,'#f3e6ff'); bgGrad.addColorStop(1,'#d9fbf0');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0,0,W,H);
+
+  // confetti titik-titik lembut disebar di background biar nggak polos
+  const dotColors = ['#ff8fd0','#5eead4','#ffd23f','#a78bfa'];
+  for(let i=0;i<36;i++){
+    ctx.globalAlpha = 0.35 + Math.random()*0.3;
+    ctx.fillStyle = dotColors[i % dotColors.length];
+    ctx.beginPath();
+    ctx.arc(Math.random()*W, Math.random()*H, 2.5+Math.random()*2.5, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // judul banner atas
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#3a2a4a';
+  ctx.font = "18px 'Press Start 2P', monospace";
+  ctx.fillText('\ud83d\udcf8 ' + megaGridTitle, W/2, 42);
+  ctx.font = "14px 'VT323', monospace";
+  ctx.fillStyle = '#8a6bb0';
+  ctx.fillText(total+' '+megaGridSubtitle, W/2, 66);
+  ctx.textAlign = 'left';
+
+  const badgeColors = ['#ff8fd0','#5eead4','#ffd23f','#a78bfa','#7fd8ff'];
+  shots.forEach((src,i)=>{
+    const col = i % cols, row = Math.floor(i/cols);
+    const x = padX + col*(cellW+gap);
+    const y = topPad + row*(cellH+gap);
+
+    // bayangan lembut + kartu putih bulat
+    ctx.save();
+    ctx.shadowColor = 'rgba(58,42,74,0.28)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    roundRectPath(ctx, x, y, cellW, cellH, 18);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.restore();
+
+    // foto di-crop rounded persis di dalam kartu
+    if(src){
+      const img = new Image();
+      img.onload = ()=>{
+        ctx.save();
+        roundRectPath(ctx, x+7, y+7, cellW-14, cellH-14, 13);
+        ctx.clip();
+        drawCoverFit(ctx, img, x+7, y+7, cellW-14, cellH-14);
+        ctx.restore();
+      };
+      img.src = src;
+    }
+
+    // nomor urut kecil di pojok, biar ada kesan "koleksi"
+    const bc = badgeColors[i % badgeColors.length];
+    ctx.beginPath();
+    ctx.arc(x+cellW-16, y+16, 12, 0, Math.PI*2);
+    ctx.fillStyle = bc;
+    ctx.fill();
+    ctx.fillStyle = '#241536';
+    ctx.font = "11px 'VT323', monospace";
+    ctx.textAlign = 'center';
+    ctx.fillText(String(i+1), x+cellW-16, y+20);
+    ctx.textAlign = 'left';
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#3a2a4a';
+  ctx.font = "13px 'VT323', monospace";
+  ctx.fillText('Zendika \u2022 ' + new Date().toLocaleDateString('id-ID'), W/2, H-24);
+  ctx.textAlign = 'left';
+
+  document.getElementById('stripPreview').style.display = 'flex';
+}
+
+/* ---------------- HALLOWEEN BOOTH ----------------
+   template 6 foto (2 kolom × 3 baris) ala photobooth Halloween: latar oranye berpola labu,
+   kucing hitam ngintip di kiri atas & duduk di kanan bawah, tulisan HAPPY HALLOWEEN.
+   semua dekorasi digambar pakai canvas, jadi nggak butuh gambar eksternal. */
+let hwToken = 0;
+
+function hwBubbleText(ctx, text, cx, cy, maxW, startSize, rot){
+  const fam = "'Arial Black','Arial Rounded MT Bold',Impact,sans-serif";
+  let size = startSize;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot || 0);
+  ctx.font = size+'px '+fam;
+  while(ctx.measureText(text).width > maxW && size > 8){ size -= 1; ctx.font = size+'px '+fam; }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#2b1055';
+  ctx.lineWidth = size*0.30;
+  ctx.strokeText(text, 0, size*0.08);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = size*0.17;
+  ctx.strokeText(text, 0, 0);
+  const g = ctx.createLinearGradient(0, -size/2, 0, size/2);
+  g.addColorStop(0, '#b884ff'); g.addColorStop(1, '#6a2fc9');
+  ctx.fillStyle = g;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+function hwPumpkin(ctx, x, y, r, fill, line, face){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#3f7a2c';
+  ctx.beginPath();
+  ctx.moveTo(-r*0.10, -r*0.70); ctx.lineTo(-r*0.05, -r*1.02); ctx.lineTo(r*0.22, -r*1.08); ctx.lineTo(r*0.12, -r*0.70);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = fill; ctx.strokeStyle = line; ctx.lineWidth = Math.max(1, r*0.07);
+  [[-0.42,0.6,0.78],[0.42,0.6,0.78],[0,0.56,0.82]].forEach(([dx,rx,ry])=>{
+    ctx.beginPath(); ctx.ellipse(dx*r, 0.06*r, rx*r, ry*r, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+  if(face){
+    ctx.fillStyle = line;
+    [-0.27, 0.27].forEach(ex=>{
+      ctx.beginPath();
+      ctx.moveTo(ex*r, -0.30*r); ctx.lineTo((ex-0.14)*r, -0.04*r); ctx.lineTo((ex+0.14)*r, -0.04*r);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.beginPath();
+    ctx.moveTo(-0.42*r, 0.20*r);
+    ctx.lineTo(-0.28*r, 0.44*r); ctx.lineTo(-0.14*r, 0.26*r); ctx.lineTo(0, 0.46*r);
+    ctx.lineTo(0.14*r, 0.26*r); ctx.lineTo(0.28*r, 0.44*r); ctx.lineTo(0.42*r, 0.20*r);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function hwBat(ctx, x, y, s, rot){
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(s, s);
+  ctx.fillStyle = '#1a0b2e';
+  ctx.beginPath();
+  ctx.moveTo(0,-3); ctx.lineTo(3,-9); ctx.lineTo(4,-3);
+  ctx.quadraticCurveTo(12,-10,22,-4);
+  ctx.quadraticCurveTo(17,-2,18,4);
+  ctx.quadraticCurveTo(13,0,10,5);
+  ctx.quadraticCurveTo(7,1,4,6);
+  ctx.quadraticCurveTo(2,9,0,10);
+  ctx.quadraticCurveTo(-2,9,-4,6);
+  ctx.quadraticCurveTo(-7,1,-10,5);
+  ctx.quadraticCurveTo(-13,0,-18,4);
+  ctx.quadraticCurveTo(-17,-2,-22,-4);
+  ctx.quadraticCurveTo(-12,-10,-4,-3);
+  ctx.lineTo(-3,-9);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function hwSparkle(ctx, x, y, r){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(255,248,220,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(0,-r); ctx.quadraticCurveTo(r*0.15,-r*0.15,r,0); ctx.quadraticCurveTo(r*0.15,r*0.15,0,r);
+  ctx.quadraticCurveTo(-r*0.15,r*0.15,-r,0); ctx.quadraticCurveTo(-r*0.15,-r*0.15,0,-r);
+  ctx.fill();
+  ctx.restore();
+}
+
+function hwCatEyes(ctx, ex, ey, rx, ry, spread){
+  [-1,1].forEach(d=>{
+    const x = d*spread + ex;
+    ctx.fillStyle = '#f3e33b';
+    ctx.beginPath(); ctx.ellipse(x, ey, rx, ry, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#120a1c';
+    ctx.beginPath(); ctx.ellipse(x, ey, rx*0.3, ry*0.8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(x-rx*0.32, ey-ry*0.42, rx*0.2, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+/* kucing hitam ngintip: kepala + 2 kaki depan yang nempel di pinggir foto */
+function hwCatHead(ctx, cx, cy, s){
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(s, s);
+  const ink = '#120a1c';
+  ctx.fillStyle = ink;
+  [-1,1].forEach(d=>{
+    ctx.beginPath(); ctx.moveTo(d*44,-14); ctx.lineTo(d*48,-60); ctx.lineTo(d*14,-34); ctx.closePath(); ctx.fill();
+  });
+  ctx.beginPath(); ctx.ellipse(0, 0, 52, 40, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#7a3556';
+  [-1,1].forEach(d=>{
+    ctx.beginPath(); ctx.moveTo(d*40,-24); ctx.lineTo(d*43,-50); ctx.lineTo(d*22,-35); ctx.closePath(); ctx.fill();
+  });
+  hwCatEyes(ctx, 0, -4, 12, 13, 20);
+  ctx.fillStyle = '#ff8fb8';
+  ctx.beginPath(); ctx.moveTo(-5,12); ctx.lineTo(5,12); ctx.lineTo(0,18); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ff8fb8'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0,18); ctx.lineTo(0,22);
+  ctx.moveTo(-8,25); ctx.quadraticCurveTo(-3,26,0,22); ctx.quadraticCurveTo(3,26,8,25);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.2;
+  [-1,1].forEach(d=>{
+    ctx.beginPath();
+    ctx.moveTo(d*30,16); ctx.lineTo(d*66,9);
+    ctx.moveTo(d*30,21); ctx.lineTo(d*66,23);
+    ctx.stroke();
+  });
+  [-1,1].forEach(d=>{
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.ellipse(d*28, 42, 17, 12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#4b3a63'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(d*28-4,40); ctx.lineTo(d*28-4,47);
+    ctx.moveTo(d*28+4,40); ctx.lineTo(d*28+4,47);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/* kucing hitam duduk (badan, kepala, ekor melengkung) buat pojok kanan bawah */
+function hwCatSit(ctx, cx, baseY, s){
+  ctx.save();
+  ctx.translate(cx, baseY); ctx.scale(s, s);
+  const ink = '#120a1c';
+  ctx.strokeStyle = ink; ctx.lineWidth = 13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(30,-14); ctx.bezierCurveTo(78,-6,84,-56,60,-70); ctx.stroke();
+  ctx.fillStyle = ink;
+  ctx.beginPath(); ctx.ellipse(0,-44,34,46,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-14,-8,11,9,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14,-8,11,9,0,0,Math.PI*2); ctx.fill();
+  [-1,1].forEach(d=>{
+    ctx.beginPath(); ctx.moveTo(d*28,-104); ctx.lineTo(d*30,-134); ctx.lineTo(d*8,-114); ctx.closePath(); ctx.fill();
+  });
+  ctx.beginPath(); ctx.ellipse(0,-92,32,26,0,0,Math.PI*2); ctx.fill();
+  hwCatEyes(ctx, 0, -94, 7.5, 8.5, 13);
+  ctx.fillStyle = '#ff8fb8';
+  ctx.beginPath(); ctx.moveTo(-3.5,-85); ctx.lineTo(3.5,-85); ctx.lineTo(0,-81); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1;
+  [-1,1].forEach(d=>{
+    ctx.beginPath();
+    ctx.moveTo(d*18,-84); ctx.lineTo(d*40,-88);
+    ctx.moveTo(d*18,-80); ctx.lineTo(d*40,-78);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function composeHalloweenBooth(){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 400, H = 600, S = HQ_OUTPUT_SCALE;
+  canvas.width = W*S; canvas.height = H*S;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(S,S);
+
+  // latar oranye + pola labu samar
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#ff9a2f'); bg.addColorStop(1,'#f88a1c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+  for(let row=0; row<9; row++){
+    for(let col=0; col<6; col++){
+      const px = col*78 + (row%2 ? 39 : 0) - 8;
+      const py = row*76 + 28;
+      hwPumpkin(ctx, px, py, 24, '#f2800f', '#d9680a', (row+col)%2===0);
+    }
+  }
+
+  document.getElementById('stripPreview').style.display = 'flex';
+
+  // foto & dekorasi digambar setelah semua foto ke-load, biar kucing bisa nimpa pinggir foto
+  const token = ++hwToken;
+  Promise.all(shots.slice(0,6).map(src => new Promise(res=>{
+    if(!src){ res(null); return; }
+    const im = new Image();
+    im.onload = ()=> res(im);
+    im.onerror = ()=> res(null);
+    im.src = src;
+  }))).then(imgs=>{
+    if(token !== hwToken || layoutStyle !== 'halloween') return;
+    ctx.setTransform(S,0,0,S,0,0);
+
+    const cols = 2, cellW = 171, cellH = 110, gapX = 14, gapY = 12, padX = 22, topY = 130, pad = 5;
+    for(let i=0;i<6;i++){
+      const im = imgs[i];
+      const col = i % cols, row = Math.floor(i/cols);
+      const x = padX + col*(cellW+gapX);
+      const y = topY + row*(cellH+gapY);
+      ctx.save();
+      ctx.shadowColor = 'rgba(80,30,0,0.35)';
+      ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, x, y, cellW, cellH, 6);
+      ctx.fillStyle = '#fffaf0';
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      roundRectPath(ctx, x+pad, y+pad, cellW-pad*2, cellH-pad*2, 3);
+      ctx.clip();
+      if(im){
+        drawCoverFit(ctx, im, x+pad, y+pad, cellW-pad*2, cellH-pad*2);
+      } else {
+        ctx.fillStyle = '#ffe6c7';
+        ctx.fillRect(x+pad, y+pad, cellW-pad*2, cellH-pad*2);
+      }
+      ctx.restore();
+    }
+
+    // kilau-kilau kecil
+    [[190,16,4],[262,112,3],[26,20,3],[386,120,3],[176,120,3],[24,505,3]].forEach(([sx,sy,sr])=> hwSparkle(ctx, sx, sy, sr));
+
+    // kucing ngintip kiri atas
+    hwCatHead(ctx, 88, 84, 1);
+
+    // judul kanan atas
+    hwBubbleText(ctx, 'HAPPY', 292, 42, 120, 26, -0.04);
+    hwBubbleText(ctx, 'HALLOWEEN', 292, 80, 172, 34, -0.04);
+    hwBat(ctx, 200, 30, 0.8, -0.2);
+    hwBat(ctx, 374, 20, 0.6, 0.25);
+    hwBat(ctx, 350, 112, 0.5, 0.1);
+
+    // pojok kiri bawah: labu + tulisan
+    hwPumpkin(ctx, 44, 548, 24, '#ff7a00', '#4a1a00', true);
+    hwBubbleText(ctx, 'HAPPY', 158, 522, 100, 20, -0.03);
+    hwBubbleText(ctx, 'HALLOWEEN', 158, 552, 160, 28, -0.03);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = "14px 'VT323', monospace";
+    ctx.fillText('Zendika \u2022 ' + new Date().toLocaleDateString('id-ID'), 158, 584);
+    ctx.textAlign = 'left';
+
+    // kucing duduk kanan bawah
+    hwCatSit(ctx, 322, H-6, 0.9);
+  });
+}
+
+/* ---------------- RUNNING PHOTO GALLERY ---------------- */
+let galleryStrips = [];
+function addToGallery(dataURL){
+  galleryStrips.unshift(dataURL);
+  if(galleryStrips.length > 12) galleryStrips.pop();
+  renderMarquee();
+}
+function renderMarquee(){
+  const track = document.getElementById('marqueeTrack');
+  if(galleryStrips.length === 0){
+    track.classList.remove('scrolling');
+    track.style.animationDuration = '';
+    track.innerHTML = '<div class="marqueeEmpty">belum ada foto, jepret dulu yuk!</div>';
+    return;
+  }
+  const imgsHtml = galleryStrips.map(src => '<img src="'+src+'">').join('');
+  // restart animasi dari awal biar nggak "lompat" pas foto baru masuk
+  track.classList.remove('scrolling');
+  track.innerHTML = imgsHtml + imgsHtml; // duplicate for seamless loop
+  void track.offsetWidth; // force reflow biar restart-nya beneran kepakai
+  track.style.animationDuration = Math.max(10, galleryStrips.length * 4) + 's';
+  track.classList.add('scrolling');
+}
+function downloadStrip(){
+  const canvas = document.getElementById('stripCanvas');
+  const a = document.createElement('a');
+  a.download = 'zendika-photobooth.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+async function sendPhotoStrip(){
+  const canvas = document.getElementById('stripCanvas');
+  const note = document.getElementById('emailNote');
+  const email = document.getElementById('emailInput').value.trim();
+
+  canvas.toBlob(async (blob)=>{
+    const file = new File([blob], 'zendika-photobooth.png', {type:'image/png'});
+
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{
+        await navigator.share({
+          files:[file],
+          title:'Foto Zendika',
+          text: email ? ('Foto photobooth buat '+email) : 'Nih foto photobooth-ku!'
+        });
+        note.textContent = '✅ Menu share terbuka — pilih aplikasi Email buat kirim fotonya.';
+      }catch(err){
+        note.textContent = 'oke, dibatalkan.';
+      }
+      return;
+    }
+
+    // fallback: browser tak dukung share file langsung
+    const a = document.createElement('a');
+    a.download = 'zendika-photobooth.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    const subject = encodeURIComponent('Foto dari Zendika Photobooth');
+    const body = encodeURIComponent('Halo!\n\nFoto photobooth-nya udah otomatis ke-download ke perangkatmu (zendika-photobooth.png). Tinggal lampirkan file itu di email ini ya — sayangnya link email nggak bisa nempelin gambar secara otomatis.\n\n— Zendika');
+    window.location.href = 'mailto:'+encodeURIComponent(email)+'?subject='+subject+'&body='+body;
+    note.textContent = email
+      ? '📥 Foto ke-download & draft email ke '+email+' udah disiapin — lampirkan filenya ya.'
+      : '📥 Foto ke-download & draft email disiapin — isi tujuan & lampirkan filenya ya.';
+  }, 'image/png');
+}
+function resetBooth(){
+  // foto-foto yang lagi aktif ikut dihapus dari galeri berjalan biar nggak numpuk
+  shots.forEach(src=>{
+    if(!src) return;
+    const galIdx = galleryStrips.indexOf(src);
+    if(galIdx !== -1) galleryStrips.splice(galIdx, 1);
+  });
+  const n = shots.length;
+  shots = new Array(n).fill(null);
+  shotLiveClips.forEach(url=>{ if(url) URL.revokeObjectURL(url); });
+  shotLiveClips = new Array(n).fill(null);
+  stopLiveCombo();
+  exitEditMode();
+  renderThumbs();
+  renderMarquee();
+  renderLiveBonus();
+  document.getElementById('stripPreview').style.display='none';
+  document.getElementById('emailNote').textContent = '';
+  document.getElementById('pbStatus').textContent = 'oke, mulai dari awal lagi';
+}
+renderThumbs();
+renderMarquee();
+buildLayoutCards('all');
+updateLayoutHeading(layoutStyle);
+renderLayoutPreview(layoutStyle);
+renderFilterRow();
+refreshTimerPresets();
+
+/* ---------------- EDIT FOTO (corat-coret di atas hasil jadi) ---------------- */
+let editMode = false;
+let editTool = 'pen';
+let editIsDrawing = false;
+let editLastX = 0, editLastY = 0;
+let editUndoStack = [];
+let editBaseSnapshot = null;
+let selectedSticker = '😂';
+const stickerEmojis = ['😂','🥰','😎','🔥','💖','✨','👑','🎉','😜','💋','🌸','⭐','🥳','😘','🦋','🍭'];
+function renderStickerRow(){
+  const row = document.getElementById('stickerRow');
+  if(!row) return;
+  row.innerHTML = '';
+  stickerEmojis.forEach(em=>{
+    const btn = document.createElement('button');
+    btn.className = 'filterSwatch' + (selectedSticker===em ? ' sel' : '');
+    btn.style.fontSize = '20px';
+    btn.textContent = em;
+    btn.onclick = ()=>{ selectedSticker = em; renderStickerRow(); };
+    row.appendChild(btn);
+  });
+}
+function stampSticker(x,y){
+  pushEditUndo();
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  const size = (parseInt(document.getElementById('editSize').value, 10) || 6) * 6;
+  ctx.font = size+'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(selectedSticker, x, y);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+
+function toggleEditMode(){
+  if(!shots.every(s=>s)){ document.getElementById('pbStatus').textContent = 'lengkapin dulu semua ('+shots.length+') fotonya sebelum bisa edit ya'; return; }
+  if(editMode) exitEditMode();
+  else enterEditMode();
+}
+function enterEditMode(){
+  const canvas = document.getElementById('stripCanvas');
+  editMode = true;
+  editBaseSnapshot = canvas.toDataURL('image/png');
+  editUndoStack = [];
+  canvas.classList.add('editing');
+  document.getElementById('editToolbar').style.display = 'flex';
+  document.getElementById('editHint').style.display = 'block';
+  document.getElementById('editToggleBtn').textContent = '👀 Liat Aja';
+  setEditTool('pen');
+}
+function exitEditMode(){
+  editMode = false;
+  editIsDrawing = false;
+  const canvas = document.getElementById('stripCanvas');
+  canvas.classList.remove('editing');
+  document.getElementById('editToolbar').style.display = 'none';
+  document.getElementById('editHint').style.display = 'none';
+  document.getElementById('stickerRow').style.display = 'none';
+  document.getElementById('editToggleBtn').textContent = '✏️ Edit Foto';
+}
+function finishEdit(){
+  exitEditMode();
+  document.getElementById('pbStatus').textContent = 'oke, coretannya udah nempel di fotonya ✨';
+}
+function setEditTool(tool){
+  editTool = tool;
+  document.getElementById('editPenBtn').classList.toggle('sel', tool==='pen');
+  document.getElementById('editEraserBtn').classList.toggle('sel', tool==='eraser');
+  document.getElementById('editStickerBtn').classList.toggle('sel', tool==='sticker');
+  document.getElementById('stickerRow').style.display = (tool==='sticker') ? 'flex' : 'none';
+  if(tool==='sticker') renderStickerRow();
+}
+function pushEditUndo(){
+  const canvas = document.getElementById('stripCanvas');
+  editUndoStack.push(canvas.toDataURL('image/png'));
+  if(editUndoStack.length > 15) editUndoStack.shift();
+}
+function undoEdit(){
+  if(editUndoStack.length === 0) return;
+  const dataUrl = editUndoStack.pop();
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const img = new Image();
+  img.onload = ()=> ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.src = dataUrl;
+}
+function clearEdits(){
+  if(!editBaseSnapshot) return;
+  pushEditUndo();
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const img = new Image();
+  img.onload = ()=> ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.src = editBaseSnapshot;
+}
+function getEditPos(canvas, evt){
+  const rect = canvas.getBoundingClientRect();
+  const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+  const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return { x:(clientX-rect.left)*scaleX, y:(clientY-rect.top)*scaleY };
+}
+function strokeEditLine(x1,y1,x2,y2){
+  const canvas = document.getElementById('stripCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const size = parseInt(document.getElementById('editSize').value, 10) || 6;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.lineWidth = size;
+  if(editTool === 'eraser'){
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.strokeStyle = 'rgba(0,0,0,1)';
+  } else {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = document.getElementById('editColor').value;
+  }
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+}
+(function initEditDrawing(){
+  const canvas = document.getElementById('stripCanvas');
+  function start(e){
+    if(!editMode) return;
+    e.preventDefault();
+    const pos = getEditPos(canvas, e);
+    if(editTool === 'sticker'){
+      stampSticker(pos.x, pos.y);
+      return;
+    }
+    pushEditUndo();
+    editIsDrawing = true;
+    editLastX = pos.x; editLastY = pos.y;
+    strokeEditLine(pos.x, pos.y, pos.x+0.1, pos.y+0.1);
+  }
+  function move(e){
+    if(!editMode || !editIsDrawing) return;
+    e.preventDefault();
+    const pos = getEditPos(canvas, e);
+    strokeEditLine(editLastX, editLastY, pos.x, pos.y);
+    editLastX = pos.x; editLastY = pos.y;
+  }
+  function stop(){ editIsDrawing = false; }
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', stop);
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', stop);
+})();
+
+/* ---------------- CETAK FOTO (ke printer beneran lewat dialog print browser) ---------------- */
+function printCanvasById(canvasId){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas || canvas.width===0){ alert('Belum ada foto buat dicetak nih, jepret/simpen dulu ya.'); return; }
+  const dataUrl = canvas.toDataURL('image/png');
+  const printWin = window.open('', '_blank', 'width=500,height=650');
+  if(!printWin){ alert('Popup diblokir browser — izinin popup buat Zendika dulu ya biar bisa cetak.'); return; }
+  printWin.document.write(
+    '<html><head><title>Cetak Foto Zendika</title><style>'+
+    '@page{ margin: 10mm; }'+
+    'html,body{margin:0; padding:0; background:#fff;}'+
+    'body{display:flex; align-items:center; justify-content:center; min-height:100vh;}'+
+    'img{max-width:100%; max-height:100vh; height:auto;}'+
+    '</style></head><body>'+
+    '<img id="printImg" src="'+dataUrl+'">'+
+    '<script>document.getElementById("printImg").onload = function(){ window.focus(); window.print(); };<\/script>'+
+    '</body></html>'
+  );
+  printWin.document.close();
+}
+
+/* ---------------- MUSIC PLAYER ---------------- */
+const tracks = [
+  {title:'Gula-Gula Senja', artist:'Zendika Radio', src:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'},
+  {title:'Langit Permen', artist:'Zendika Radio', src:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'},
+  {title:'Malam Kilau', artist:'Zendika Radio', src:'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'}
+];
+let curTrack = 0;
+const audio = new Audio();
+function renderTracklist(){
+  const wrap = document.getElementById('tracklist');
+  wrap.innerHTML = '';
+  tracks.forEach((t,i)=>{
+    const d = document.createElement('div');
+    d.className = 'track' + (i===curTrack ? ' playing' : '');
+    d.innerHTML = '<span>'+t.title+'</span><span style="opacity:.6">'+t.artist+'</span>';
+    d.onclick = ()=> loadTrack(i, true);
+    wrap.appendChild(d);
+  });
+}
+function loadTrack(i, autoplay){
+  curTrack = i;
+  audio.src = tracks[i].src;
+  document.getElementById('nowPlaying').textContent = '▶ ' + tracks[i].title + ' — ' + tracks[i].artist;
+  renderTracklist();
+  if(autoplay){ audio.play(); document.getElementById('playBtn').textContent = '⏸'; }
+}
+function togglePlay(){
+  if(!audio.src){ loadTrack(0,true); return; }
+  if(audio.paused){ audio.play(); document.getElementById('playBtn').textContent='⏸'; }
+  else { audio.pause(); document.getElementById('playBtn').textContent='▶'; }
+}
+function nextTrack(){ loadTrack((curTrack+1)%tracks.length, true); }
+function prevTrack(){ loadTrack((curTrack-1+tracks.length)%tracks.length, true); }
+audio.addEventListener('timeupdate', ()=>{
+  const pct = (audio.currentTime/audio.duration)*100 || 0;
+  document.getElementById('prog').style.width = pct+'%';
+  document.getElementById('timeLbl').textContent = fmt(audio.currentTime)+' / '+fmt(audio.duration||0);
+});
+audio.addEventListener('ended', nextTrack);
+function fmt(s){ s = Math.floor(s||0); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function seek(e){
+  if(!audio.duration) return;
+  const rect = document.getElementById('progWrap').getBoundingClientRect();
+  const pct = (e.clientX - rect.left)/rect.width;
+  audio.currentTime = pct*audio.duration;
+}
+renderTracklist();
+</script>
+</body>
+</html>
